@@ -723,7 +723,7 @@ function frame3d(){
   }
   const cat=window.__catState&&window.__catState();
   if(catObj&&cat){
-    catObj.position.set(cat.x,0.10,cat.z);
+    catObj.position.set(cat.x,0.24,cat.z);
     catObj.rotation.y=cat.heading;
   }
   if(mixer)mixer.update(clock.getDelta());
