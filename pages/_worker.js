@@ -204,7 +204,7 @@ var FS=[
 "  vec2 ndc=uv;",
 "  vec3 dir=normalize(fwd+right*ndc.x*FOVT*aspect+upv*ndc.y*FOVT);",
 "  vec3 bg=mix(skyCol,skyTop,smoothstep(0.28,0.95,ndc.y));",
-"  if(skyOn>0.5){vec2 suv=vec2(atan(dir.z,dir.x)/6.28318+0.5,acos(clamp(dir.y,-1.,1.))/3.14159);bg=texture2D(skyTex,suv).rgb;}",
+"  if(skyOn>0.5){vec2 suv=vec2(atan(dir.z,dir.x)/6.28318+0.5,acos(clamp(dir.y,-1.,1.))/3.14159);bg=texture2D(skyTex,vec2(suv.x,suv.y*0.52)).rgb*1.45;}",
 "  vec3 col=bg;",
 "  float bestT=1e9;vec3 solid=bg;bool hitSolid=false;",
 "  // floor",
@@ -243,7 +243,7 @@ var FS=[
 "      vec3 waterTint=vec3(0.02,0.34,0.52);",
 "      vec3 refr=mix(floorCol,waterTint,0.38);",
 "      vec3 sky=mix(skyCol,skyTop,clamp(n.y,0.,1.));",
-"      if(skyOn>0.5){vec3 rd=reflect(-view,n);vec2 suv2=vec2(atan(rd.z,rd.x)/6.28318+0.5,acos(clamp(rd.y,-1.,1.))/3.14159);sky=texture2D(skyTex,suv2).rgb;}",
+"      if(skyOn>0.5){vec3 rd=reflect(-view,n);vec2 suv2=vec2(atan(rd.z,rd.x)/6.28318+0.5,acos(clamp(rd.y,-1.,1.))/3.14159);sky=texture2D(skyTex,vec2(suv2.x,suv2.y*0.52)).rgb*1.2;}",
 "      vec3 sunDir=normalize(vec3(-0.45,0.8,0.35));",
 "      vec3 hv=normalize(view+sunDir);",
 "      float spec=pow(max(dot(n,hv),0.0),240.0)*0.55*sunI;",
@@ -474,7 +474,7 @@ function updateCat(t){
 var skyTexture=gl?gl.createTexture():null,skyReady=false;
 (function(){
   var h=(new Date().getUTCHours()+9)%24;
-  var name=h>=5&&h<9?"morning":(h>=9&&h<17?"day":"night2");
+  var name=h>=5&&h<9?"morning":(h>=9&&h<17?"day":"night3");
   var img=new Image();
   img.onload=function(){
     if(!gl)return;
