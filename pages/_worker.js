@@ -808,7 +808,7 @@ new GLTFLoader().load("/cat7.glb",g=>{
 });
 const fishMat=new THREE.MeshStandardMaterial({color:0x9fc8d8,roughness:0.35,metalness:0.55});
 const fishes=[];
-for(let i=0;i<5;i++){
+for(let i=0;i<14;i++){
   const f=new THREE.Group();
   const body=new THREE.Mesh(new THREE.SphereGeometry(0.05,12,8),fishMat);
   body.scale.set(0.8,1.15,3.1);f.add(body);
