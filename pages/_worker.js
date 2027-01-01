@@ -6,7 +6,7 @@ export default {
     if (url.pathname === "/icon.svg" || url.pathname === "/favicon.svg") {
       return new Response(ICON, {headers:{"content-type":"image/svg+xml","cache-control":"public, max-age=86400"}});
     }
-    if ((url.pathname === "/cat7.glb"||url.pathname==="/three.module.js"||url.pathname==="/GLTFLoader.js"||url.pathname==="/utils/BufferGeometryUtils.js") && env && env.ASSETS) {
+    if ((url.pathname === "/cat7.glb"||url.pathname==="/three.module.js"||url.pathname==="/GLTFLoader.js"||url.pathname==="/utils/BufferGeometryUtils.js"||url.pathname.startsWith("/sky-")) && env && env.ASSETS) {
       const r = await env.ASSETS.fetch(request);
       const h = new Headers(r.headers);
       h.set("cache-control","public, max-age=604800, immutable");
@@ -73,13 +73,13 @@ export default {
   nav a.rss{padding:13px 18px;font-size:13px;font-weight:600}
   .hint{position:fixed;top:76px;left:0;right:0;text-align:center;font-size:12px;
         letter-spacing:.12em;opacity:.5;pointer-events:none;z-index:3}
-</style>
+body.night{color:#e8f2fa}body.night #wx,body.night .hint{color:#dbe9f5}</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="lgdefs"></defs></svg>
 <canvas id="gl"></canvas>
 <canvas id="letters"></canvas>
-<div id="cards"></div><canvas id="cat3d"></canvas><div id="catload" style="position:fixed;left:0;right:0;top:58%;text-align:center;font-size:12px;letter-spacing:.15em;opacity:.55;pointer-events:none;z-index:2">猫よびだし中</div>
+<div id="cards"></div><canvas id="cat3d"></canvas><div id="wx" style="position:fixed;right:14px;top:14px;font-size:12px;letter-spacing:.1em;opacity:.65;pointer-events:none;z-index:2"></div><div id="catload" style="position:fixed;left:0;right:0;top:58%;text-align:center;font-size:12px;letter-spacing:.15em;opacity:.55;pointer-events:none;z-index:2">猫よびだし中</div>
 <header>
   <img src="/icon.svg" alt="くぁー" width="40" height="40">
   <div><div class="t">くぁーの余ってるドメイン</div><div class="s">kubobeem.com</div></div>
@@ -147,7 +147,7 @@ function stepSim(){
       var i=row+x;
       var avg=(h[i-1]+h[i+1]+h[i-NX]+h[i+NX])*0.25;
       v[i]+=(avg-h[i])*0.42-h[i]*0.004;
-      v[i]*=0.992;
+      v[i]*=0.988;
     }
   }
   for(var i=0;i<h.length;i++){h[i]+=v[i];if(h[i]>0.6)h[i]=0.6;if(h[i]<-0.6)h[i]=-0.6;}
@@ -180,7 +180,7 @@ var FS=[
 "precision highp float;",
 "varying vec2 uv;",
 "uniform sampler2D tex;",
-"uniform float aspect,time;",
+"uniform float aspect,time;uniform vec3 skyCol,skyTop;uniform float sunI;uniform sampler2D skyTex;uniform float skyOn;",
 "uniform vec3 cam,fwd,right,upv;",
 "const float PW=3.8,PD=3.4,DEPTH=2.2,FOVT=0.62;",
 "float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}",
@@ -203,7 +203,8 @@ var FS=[
 "void main(){",
 "  vec2 ndc=uv;",
 "  vec3 dir=normalize(fwd+right*ndc.x*FOVT*aspect+upv*ndc.y*FOVT);",
-"  vec3 bg=mix(vec3(0.78,0.87,0.90),vec3(0.96,0.97,0.96),smoothstep(0.28,0.95,ndc.y));",
+"  vec3 bg=mix(skyCol,skyTop,smoothstep(0.28,0.95,ndc.y));",
+"  if(skyOn>0.5){vec2 suv=vec2(atan(dir.z,dir.x)/6.28318+0.5,acos(clamp(dir.y,-1.,1.))/3.14159);bg=texture2D(skyTex,suv).rgb;}",
 "  vec3 col=bg;",
 "  float bestT=1e9;vec3 solid=bg;bool hitSolid=false;",
 "  // floor",
@@ -241,14 +242,15 @@ var FS=[
 "      floorCol=floorCol*(0.8+ca*1.0)+vec3(0.55,0.9,1.0)*ca*0.4;",
 "      vec3 waterTint=vec3(0.02,0.34,0.52);",
 "      vec3 refr=mix(floorCol,waterTint,0.38);",
-"      vec3 sky=mix(vec3(0.75,0.88,0.95),vec3(0.98,0.99,1.0),clamp(n.y,0.,1.));",
+"      vec3 sky=mix(skyCol,skyTop,clamp(n.y,0.,1.));",
+"      if(skyOn>0.5){vec3 rd=reflect(-view,n);vec2 suv2=vec2(atan(rd.z,rd.x)/6.28318+0.5,acos(clamp(rd.y,-1.,1.))/3.14159);sky=texture2D(skyTex,suv2).rgb;}",
 "      vec3 sunDir=normalize(vec3(-0.45,0.8,0.35));",
 "      vec3 hv=normalize(view+sunDir);",
-"      float spec=pow(max(dot(n,hv),0.0),240.0)*1.4;",
+"      float spec=pow(max(dot(n,hv),0.0),240.0)*0.55*sunI;",
 "      float spec2=pow(max(dot(n,hv),0.0),36.0)*0.18;",
 "      col=mix(refr,sky,fres*0.75)+vec3(1.0,0.98,0.92)*(spec+spec2);",
 "      float fog=smoothstep(3.0,11.0,t);",
-"      col=mix(col,vec3(0.78,0.87,0.90),fog);",
+"      col=mix(col,skyCol,fog);",
 "    }",
 "  }",
 "  // gentle vignette",
@@ -273,7 +275,7 @@ if(gl){
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
   var loc=gl.getAttribLocation(prog,"p");
   gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
-  ["tex","aspect","time","cam","fwd","right","upv"].forEach(function(n){
+  ["tex","aspect","time","cam","fwd","right","upv","skyCol","skyTop","sunI","skyTex","skyOn"].forEach(function(n){
     uni[n]=gl.getUniformLocation(prog,n);
   });
   tex=gl.createTexture();
@@ -458,17 +460,55 @@ function updateCat(t){
   cat.x=Math.max(-1.05,Math.min(1.05,cat.x));
   cat.z=Math.max(-1.3,Math.min(0.05,cat.z));
   cat.phase+=0.16;cat.stepT+=1;
-  if(cat.stepT>=13){ // footfall ripple, alternating feet
+  if(Math.floor(performance.now()*0.0055/Math.PI)!==cat.lastStep){cat.lastStep=Math.floor(performance.now()*0.0055/Math.PI); // footfall ripple, alternating feet
     cat.stepT=0;cat.foot*=-1;
-    var lx=0.09*cat.foot,lz=0.16;
-    var wx=cat.x+lx*Math.cos(cat.heading)+lz*Math.sin(cat.heading);
-    var wz=cat.z-lx*Math.sin(cat.heading)+lz*Math.cos(cat.heading);
-    addDrop(wx,wz,0.08,-0.07);
-    var bx=cat.x-lx*Math.cos(cat.heading)-lz*Math.sin(cat.heading);
-    var bz=cat.z+lx*Math.sin(cat.heading)-lz*Math.cos(cat.heading);
-    addDrop(bx,bz,0.07,-0.055);
+    var F=window.__feet;
+    if(F){
+      var fi=cat.foot>0?0:1;
+      addDrop(F[fi][0],F[fi][1],0.085,-0.045);
+      addDrop(F[3-fi][0],F[3-fi][1],0.08,-0.038);
+    }
   }
 }
+
+var skyTexture=gl?gl.createTexture():null,skyReady=false;
+(function(){
+  var h=(new Date().getUTCHours()+9)%24;
+  var name=h>=5&&h<9?"morning":(h>=9&&h<17?"day":"night");
+  var img=new Image();
+  img.onload=function(){
+    if(!gl)return;
+    gl.bindTexture(gl.TEXTURE_2D,skyTexture);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    skyReady=true;
+  };
+  img.src="/sky-"+name+".jpg";
+})();
+/* ---------- Tokyo weather ---------- */
+var WX={rain:0,wind:0.3,sun:1,sky:[0.78,0.87,0.90],top:[0.96,0.97,0.96],label:""};
+function applyWeather(){
+  var el=document.getElementById("wx");
+  if(el&&WX.label)el.textContent=WX.label;
+}
+fetch("https://api.open-meteo.com/v1/forecast?latitude=35.68&longitude=139.69&current=temperature_2m,precipitation,weather_code,wind_speed_10m,is_day&timezone=Asia%2FTokyo")
+.then(function(r){return r.json();}).then(function(d){
+  var c=d.current,code=c.weather_code;
+  WX.rain=c.precipitation>0?Math.min(1,0.3+c.precipitation):(code>=51&&code<=82?0.5:0);
+  WX.wind=Math.min(1,c.wind_speed_10m/30);
+  var cloudy=code>=2;
+  if(!c.is_day){WX.sky=[0.30,0.42,0.58];WX.top=[0.12,0.20,0.36];WX.sun=0.6;document.body.classList.add('night');}
+  else if(WX.rain>0){WX.sky=[0.55,0.63,0.70];WX.top=[0.72,0.78,0.82];WX.sun=0.3;}
+  else if(cloudy){WX.sky=[0.68,0.76,0.82];WX.top=[0.86,0.90,0.92];WX.sun=0.55;}
+  else{WX.sky=[0.72,0.86,0.92];WX.top=[0.95,0.98,0.99];WX.sun=1.1;}
+  var names={0:"快晴",1:"晴れ",2:"晴れ時々曇り",3:"曇り",45:"霧",48:"霧",51:"小雨",53:"雨",55:"雨",61:"雨",63:"雨",65:"大雨",71:"雪",73:"雪",75:"大雪",80:"にわか雨",81:"にわか雨",82:"大雨",95:"雷雨"};
+  WX.label="東京 "+(names[code]||"")+" "+Math.round(c.temperature_2m)+"℃";
+  applyWeather();
+}).catch(function(){});
 /* ---------- main loop ---------- */
 resize();
 for(var k=0;k<0;k++)addDrop((Math.random()*2-1)*PW*0.8,(Math.random()*2-1)*PD*0.8,0.12,-0.3);
@@ -491,6 +531,12 @@ function frame(){
     gl.uniform1i(uni.tex,0);
     gl.uniform1f(uni.aspect,W/H);
     gl.uniform1f(uni.time,t);
+    gl.uniform3f(uni.skyCol,WX.sky[0],WX.sky[1],WX.sky[2]);
+    gl.uniform3f(uni.skyTop,WX.top[0],WX.top[1],WX.top[2]);
+    gl.uniform1f(uni.sunI,WX.sun);
+    gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,skyTexture);
+    gl.uniform1i(uni.skyTex,1);gl.uniform1f(uni.skyOn,skyReady?1:0);
+    gl.activeTexture(gl.TEXTURE0);
     gl.uniform3fv(uni.cam,CAM);
     gl.uniform3fv(uni.fwd,FWD);
     gl.uniform3fv(uni.right,RIGHT);
@@ -729,7 +775,7 @@ new GLTFLoader().load("/cat7.glb",g=>{
     for(let i=0;i<pos.count;i++){
       const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
       let idx=[2,1,0,0],w=[0.6,0.4,0,0];
-      if(y<H*0.44){
+      if(y<H*0.44&&Math.abs(x)>size.x*0.16){
         const li=(x>=0?0:1)+(z>=0?0:2);
         if(y<H*0.20){idx=[12+li,8+li,0,0];const t=Math.max(0,Math.min(1,(H*0.20-y)/(H*0.14)));w=[t,1-t,0,0];}
         else{idx=[8+li,2,0,0];const t=Math.max(0,Math.min(1,(H*0.44-y)/(H*0.20)));w=[t,1-t,0,0];}
@@ -796,6 +842,10 @@ function frame3d(){
     catObj.rotation.y=cat.heading-0.75;
   }
   if(mixer)mixer.update(clock.getDelta());
+  if(window.__catBones&&catObj){
+    const v=new THREE.Vector3();
+    window.__feet=window.__catBones.knees.map(k=>{k.getWorldPosition(v);return [v.x,v.z];});
+  }
   renderer.render(scene,camera);
 }
 frame3d();
