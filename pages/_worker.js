@@ -443,7 +443,7 @@ window.__catState=function(){return cat;};
 window.__camState=function(){return {cam:CAM,tgt:TGT,fov:FOVT};};
 function updateCat(t){
   cat.turn+=(Math.random()-0.5)*0.004;cat.turn*=0.96;
-  var edge=Math.max(Math.abs(cat.x)/(PW*0.82),Math.abs(cat.z)/(PD*0.82));
+  var edge=Math.max(Math.abs(cat.x)/1.35,Math.abs(cat.z+0.1)/1.05);
   if(edge>0.85){
     var toCenter=Math.atan2(-cat.x,-cat.z);
     var diff=((toCenter-cat.heading+Math.PI*3)%(Math.PI*2))-Math.PI;
@@ -452,6 +452,8 @@ function updateCat(t){
   cat.heading+=cat.turn;
   cat.x+=Math.sin(cat.heading)*cat.speed;
   cat.z+=Math.cos(cat.heading)*cat.speed;
+  cat.x=Math.max(-1.5,Math.min(1.5,cat.x));
+  cat.z=Math.max(-1.25,Math.min(1.0,cat.z));
   cat.phase+=0.16;cat.stepT+=1;
   if(cat.stepT>=13){ // footfall ripple, alternating feet
     cat.stepT=0;cat.foot*=-1;
