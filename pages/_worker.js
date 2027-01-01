@@ -51,7 +51,7 @@ export default {
   .face.side{background:linear-gradient(180deg,rgba(120,195,235,.72),rgba(45,130,190,.68));}
   .face.front{background:linear-gradient(180deg,rgba(95,175,225,.75),rgba(25,105,170,.72));}
   .face.bottom{background:rgba(40,110,165,.55);}
-  #cat3d{position:fixed;inset:0;pointer-events:none;z-index:2}
+  #cat3d{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
   .part{position:absolute;left:0;top:0;transform-style:preserve-3d}
   .pf{position:absolute;inset:0;border-radius:3px}
   header{position:fixed;top:12px;left:12px;display:flex;align-items:center;gap:10px;
