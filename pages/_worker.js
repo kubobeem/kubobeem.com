@@ -6,7 +6,7 @@ export default {
     if (url.pathname === "/icon.svg" || url.pathname === "/favicon.svg") {
       return new Response(ICON, {headers:{"content-type":"image/svg+xml","cache-control":"public, max-age=86400"}});
     }
-    if ((url.pathname === "/cat4.glb"||url.pathname==="/three.module.js"||url.pathname==="/GLTFLoader.js"||url.pathname==="/utils/BufferGeometryUtils.js") && env && env.ASSETS) {
+    if ((url.pathname === "/cat5.glb"||url.pathname==="/three.module.js"||url.pathname==="/GLTFLoader.js"||url.pathname==="/utils/BufferGeometryUtils.js") && env && env.ASSETS) {
       const r = await env.ASSETS.fetch(request);
       const h = new Headers(r.headers);
       h.set("cache-control","public, max-age=604800, immutable");
@@ -694,13 +694,53 @@ const sun=new THREE.DirectionalLight(0xffffff,1.6);
 sun.position.set(2,4,1.5);scene.add(sun);
 const camera=new THREE.PerspectiveCamera(64,1,0.05,60);
 let catObj=null,mixer=null,catBaseY=0;
-new GLTFLoader().load("/cat4.glb",g=>{
+new GLTFLoader().load("/cat5.glb",g=>{
   catObj=g.scene;
   const box=new THREE.Box3().setFromObject(catObj);
   const size=box.getSize(new THREE.Vector3());
   const scale=0.44/Math.max(size.x,size.z);
   catObj.scale.setScalar(scale);catBaseY=-box.min.y*scale;
   catObj.traverse(o=>{if(o.isMesh)o.frustumCulled=false;});
+  // procedural rig: spine/head/tail/4 legs, weights by vertex position
+  const H=size.y,legs=[];
+  function bone(x,y,z,parent){const b=new THREE.Bone();b.position.set(x,y,z);if(parent)parent.add(b);return b;}
+  const root=bone(0,H*0.45,0,null);
+  const spine=bone(0,H*0.08,0,root);
+  const head=bone(0,H*0.22,size.z*0.30,spine);
+  const tail=bone(0,H*0.10,-size.z*0.38,spine);
+  const legPos=[[0.28,0.30],[-0.28,0.30],[0.28,-0.30],[-0.28,-0.30]];
+  for(const lp of legPos)legs.push(bone(size.x*lp[0],-H*0.05,size.z*lp[1],root));
+  const bones=[root,spine,head,tail,...legs];
+  window.__catBones={legs,head,tail,spine};
+  const meshes=[];
+  catObj.traverse(o=>{if(o.isMesh)meshes.push(o);});
+  for(const m of meshes){
+    const pos=m.geometry.attributes.position;
+    const si=new Uint16Array(pos.count*4),sw=new Float32Array(pos.count*4);
+    for(let i=0;i<pos.count;i++){
+      const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
+      let idx=[1,0,0,0],w=[1,0,0,0];
+      if(y<H*0.42){
+        const li=(x>=0?0:1)+(z>=0?0:2);
+        const t=Math.max(0,Math.min(1,(H*0.42-y)/(H*0.30)));
+        idx=[4+li,1,0,0];w=[t,1-t,0,0];
+      }else if(z>size.z*0.22&&y>H*0.55){
+        const t=Math.max(0,Math.min(1,(z-size.z*0.22)/(size.z*0.25)));
+        idx=[2,1,0,0];w=[t,1-t,0,0];
+      }else if(z<-size.z*0.30){
+        const t=Math.max(0,Math.min(1,(-z-size.z*0.30)/(size.z*0.20)));
+        idx=[3,1,0,0];w=[t,1-t,0,0];
+      }
+      si.set(idx,i*4);sw.set(w,i*4);
+    }
+    m.geometry.setAttribute("skinIndex",new THREE.BufferAttribute(si,4));
+    m.geometry.setAttribute("skinWeight",new THREE.BufferAttribute(sw,4));
+    const sk=new THREE.SkinnedMesh(m.geometry,m.material);
+    sk.frustumCulled=false;
+    sk.add(root);
+    sk.bind(new THREE.Skeleton(bones));
+    m.parent.add(sk);m.parent.remove(m);
+  }
   scene.add(catObj);document.getElementById('catload').remove();
   mixer=new THREE.AnimationMixer(catObj);
   const walk=g.animations.find(a=>/walk/i.test(a.name))||g.animations[0];
@@ -724,6 +764,12 @@ function frame3d(){
   const cat=window.__catState&&window.__catState();
   if(catObj&&cat){
     catObj.position.set(cat.x,catBaseY-0.03+Math.abs(Math.sin(performance.now()*0.006))*0.035,cat.z);catObj.rotation.z=Math.sin(performance.now()*0.006)*0.05;
+    const B=window.__catBones;
+    if(B){const t=performance.now()*0.006;
+      B.legs[0].rotation.x=Math.sin(t)*0.55;B.legs[3].rotation.x=Math.sin(t)*0.55;
+      B.legs[1].rotation.x=Math.sin(t+Math.PI)*0.55;B.legs[2].rotation.x=Math.sin(t+Math.PI)*0.55;
+      B.head.rotation.x=Math.sin(t*2)*0.06;B.tail.rotation.y=Math.sin(t*0.7)*0.4;
+      B.spine.rotation.x=Math.sin(t*2)*0.03;}
     catObj.rotation.y=cat.heading;
   }
   if(mixer)mixer.update(clock.getDelta());
