@@ -474,7 +474,7 @@ function updateCat(t){
 var skyTexture=gl?gl.createTexture():null,skyReady=false;
 (function(){
   var h=(new Date().getUTCHours()+9)%24;
-  var name=h>=5&&h<9?"morning":(h>=9&&h<17?"day":"night");
+  var name=h>=5&&h<9?"morning":(h>=9&&h<17?"day":"night2");
   var img=new Image();
   img.onload=function(){
     if(!gl)return;
