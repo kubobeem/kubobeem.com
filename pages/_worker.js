@@ -34,8 +34,8 @@ export default {
   }
   .face{
     position:absolute;inset:0;border-radius:8px;
-    background:linear-gradient(150deg,rgba(245,252,255,.62),rgba(205,235,250,.42));
-    border:1.5px solid rgba(255,255,255,.55);
+    background:linear-gradient(150deg,rgba(250,253,255,.85),rgba(215,240,252,.68));
+    border:1.5px solid rgba(255,255,255,.85);
     box-shadow:inset 0 1.5px 1px rgba(255,255,255,.9),inset 0 -8px 14px rgba(10,70,110,.18);
     backdrop-filter:saturate(160%) brightness(1.03);
     -webkit-backdrop-filter:saturate(160%) brightness(1.03);
@@ -43,8 +43,8 @@ export default {
     padding:10px;font-size:12.5px;font-weight:700;line-height:1.45;color:#0b2c3d;
     overflow:hidden;backface-visibility:hidden;
   }
-  .face.side{background:linear-gradient(180deg,rgba(175,220,245,.48),rgba(90,165,210,.42));}
-  .face.front{background:linear-gradient(180deg,rgba(150,205,238,.52),rgba(60,140,195,.48));}
+  .face.side{background:linear-gradient(180deg,rgba(120,195,235,.72),rgba(45,130,190,.68));}
+  .face.front{background:linear-gradient(180deg,rgba(95,175,225,.75),rgba(25,105,170,.72));}
   .face.bottom{background:rgba(40,110,165,.55);}
   header{position:fixed;top:12px;left:12px;display:flex;align-items:center;gap:10px;
          padding:8px 16px 8px 8px;pointer-events:none;z-index:3;border-radius:999px;
@@ -348,7 +348,7 @@ function spawnCard(px,pz){
     spin:Math.random()*360,phase:Math.random()*6.28,sink:0,svy:0,grabbed:false,sx:0,sy:0,w:0,h:0,
     py:2.6,vy:0,vx:0,vz:0,tiltV:0,
     density:0.45+((a.title.split("").reduce(function(acc,c){return acc+c.charCodeAt(0)*7;},0)%100)/100)*0.82});
-  while(cards.length>7){var old=cards.shift();old.el.remove();}
+  
 }
 function dropArticles(n){
   for(var i=0;i<n;i++){
@@ -415,7 +415,7 @@ cv.addEventListener("pointermove",function(e){
 /* ---------- main loop ---------- */
 resize();
 for(var k=0;k<14;k++)addDrop((Math.random()*2-1)*PW*0.8,(Math.random()*2-1)*PD*0.8,0.12,-0.3);
-if(!reduced)setInterval(function(){dropArticles(1);},5500);
+if(!reduced)setInterval(function(){if(cards.length<36)dropArticles(1);},5500);
 if(!reduced)setInterval(function(){
   var fl=cards.filter(function(c){return c.state===1;});
   if(fl.length){var c=fl[Math.floor(Math.random()*fl.length)];
@@ -471,20 +471,33 @@ function frame(){
       if(L.pz<-PD*0.78){L.pz=-PD*0.78;L.vz=Math.abs(L.vz)*0.6;}
       if(L.pz>PD*0.86){L.pz=PD*0.86;L.vz=-Math.abs(L.vz)*0.6;}
       for(var oi=0;oi<cards.length;oi++){
-        var O=cards[oi];if(O===L||O.state!==1)continue;
-        var dx=L.px-O.px,dz=L.pz-O.pz,d=Math.hypot(dx,dz);
-        if(d>0.001&&d<0.85&&Math.abs(L.py-O.py)<0.25){
-          L.vx+=dx/d*0.0018;L.vz+=dz/d*0.0018;
+        var O=cards[oi];if(O===L||O.state!==1||oi<li)continue;
+        var dx=L.px-O.px,dz=L.pz-O.pz,dy=L.py-O.py;
+        var d=Math.hypot(dx,dz),minD=0.52;
+        if(d>0.001&&d<minD&&Math.abs(dy)<0.34){
+          var nx=dx/d,nz=dz/d,overlap=(minD-d)/2;
+          L.px+=nx*overlap;L.pz+=nz*overlap;
+          O.px-=nx*overlap;O.pz-=nz*overlap;
+          var rvx=L.vx-O.vx,rvz=L.vz-O.vz;
+          var vn=rvx*nx+rvz*nz;
+          if(vn<0){ // approaching: elastic impulse, restitution 0.45
+            var j=-(1+0.45)*vn/2;
+            L.vx+=j*nx;L.vz+=j*nz;O.vx-=j*nx;O.vz-=j*nz;
+            L.phase+=j*2;O.phase-=j*2;
+            if(Math.abs(vn)>0.01)addDrop((L.px+O.px)/2,(L.pz+O.pz)/2,0.10,-0.12);
+          }
+        }else if(d<=0.001&&Math.abs(dy)<0.34){
+          L.px+=0.01;O.px-=0.01;
         }
       }
       if(Math.abs(L.vy)>0.05&&sub>0&&sub<1&&Math.random()<0.6)
         addDrop(L.px,L.pz,0.09,L.vy>0?0.13:-0.15);
       L.spin+=(Math.round(L.spin/360)*360-L.spin)*0.08;
-      if(L.age>60*40)L.alpha-=0.006;
+      
     }
     if(L.alpha<=0){L.el.remove();cards.splice(li,1);continue;}
     var proj=project([L.px,L.py,L.pz]);
-    var sc=Math.max(0.66,Math.min(1.18,proj.scale*2.35));
+    var sc=Math.max(0.8,Math.min(1.25,proj.scale*2.5));
     var depthFade=L.py<0?Math.max(0.45,1+L.py*0.28):1;
     var slope=(heightAt(L.px+0.15,L.pz)-heightAt(L.px-0.15,L.pz))*40;
     var tilt=L.state===1?50+Math.max(-16,Math.min(16,slope+L.vy*60))
