@@ -7,7 +7,10 @@ export default {
       return new Response(ICON, {headers:{"content-type":"image/svg+xml","cache-control":"public, max-age=86400"}});
     }
     if ((url.pathname === "/cat.glb"||url.pathname==="/three.module.js"||url.pathname==="/GLTFLoader.js"||url.pathname==="/utils/BufferGeometryUtils.js") && env && env.ASSETS) {
-      return env.ASSETS.fetch(request);
+      const r = await env.ASSETS.fetch(request);
+      const h = new Headers(r.headers);
+      h.set("cache-control","public, max-age=604800, immutable");
+      return new Response(r.body,{status:r.status,headers:h});
     }
     if (url.pathname === "/feed.xml" || url.pathname === "/rss.xml") {
       const r = await fetch("https://kubobeem.tech/feed.xml");
@@ -76,7 +79,7 @@ export default {
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="lgdefs"></defs></svg>
 <canvas id="gl"></canvas>
 <canvas id="letters"></canvas>
-<div id="cards"></div><canvas id="cat3d"></canvas>
+<div id="cards"></div><canvas id="cat3d"></canvas><div id="catload" style="position:fixed;left:0;right:0;top:58%;text-align:center;font-size:12px;letter-spacing:.15em;opacity:.55;pointer-events:none;z-index:2">猫よびだし中</div>
 <header>
   <img src="/icon.svg" alt="くぁー" width="40" height="40">
   <div><div class="t">くぁーの余ってるドメイン</div><div class="s">kubobeem.com</div></div>
@@ -200,7 +203,7 @@ var FS=[
 "void main(){",
 "  vec2 ndc=uv;",
 "  vec3 dir=normalize(fwd+right*ndc.x*FOVT*aspect+upv*ndc.y*FOVT);",
-"  vec3 bg=mix(vec3(0.78,0.87,0.90),vec3(0.96,0.97,0.96),smoothstep(0.0,0.85,ndc.y));",
+"  vec3 bg=mix(vec3(0.78,0.87,0.90),vec3(0.96,0.97,0.96),smoothstep(0.28,0.95,ndc.y));",
 "  vec3 col=bg;",
 "  float bestT=1e9;vec3 solid=bg;bool hitSolid=false;",
 "  // floor",
@@ -698,7 +701,7 @@ new GLTFLoader().load("/cat.glb",g=>{
   const scale=0.44/Math.max(size.x,size.z);
   catObj.scale.setScalar(scale);
   catObj.traverse(o=>{if(o.isMesh)o.frustumCulled=false;});
-  scene.add(catObj);
+  scene.add(catObj);document.getElementById('catload').remove();
   mixer=new THREE.AnimationMixer(catObj);
   const walk=g.animations.find(a=>a.name.endsWith("|Walk"))||g.animations[0];
   if(walk)mixer.clipAction(walk).play();
