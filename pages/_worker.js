@@ -6,7 +6,7 @@ export default {
     if (url.pathname === "/icon.svg" || url.pathname === "/favicon.svg") {
       return new Response(ICON, {headers:{"content-type":"image/svg+xml","cache-control":"public, max-age=86400"}});
     }
-    if ((url.pathname === "/cat2.glb"||url.pathname==="/three.module.js"||url.pathname==="/GLTFLoader.js"||url.pathname==="/utils/BufferGeometryUtils.js") && env && env.ASSETS) {
+    if ((url.pathname === "/cat4.glb"||url.pathname==="/three.module.js"||url.pathname==="/GLTFLoader.js"||url.pathname==="/utils/BufferGeometryUtils.js") && env && env.ASSETS) {
       const r = await env.ASSETS.fetch(request);
       const h = new Headers(r.headers);
       h.set("cache-control","public, max-age=604800, immutable");
@@ -694,7 +694,7 @@ const sun=new THREE.DirectionalLight(0xffffff,1.6);
 sun.position.set(2,4,1.5);scene.add(sun);
 const camera=new THREE.PerspectiveCamera(64,1,0.05,60);
 let catObj=null,mixer=null,catBaseY=0;
-new GLTFLoader().load("/cat2.glb",g=>{
+new GLTFLoader().load("/cat4.glb",g=>{
   catObj=g.scene;
   const box=new THREE.Box3().setFromObject(catObj);
   const size=box.getSize(new THREE.Vector3());
