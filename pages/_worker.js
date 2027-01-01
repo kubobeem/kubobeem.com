@@ -30,7 +30,6 @@ export default {
   .card{
     position:absolute;left:0;top:0;width:104px;height:104px;
     transform-style:preserve-3d;cursor:grab;touch-action:none;
-    will-change:transform,opacity;
   }
   .face{
     position:absolute;inset:0;border-radius:8px;
@@ -389,7 +388,6 @@ cv.addEventListener("pointerdown",function(e){
   var p=pointerPool(e);lastPool=p;
   if(p){
     addDrop(p.x,p.z,0.16,-0.55);
-    spawnCard(p.x,p.z);
   }
 });
 window.addEventListener("pointerup",function(){down=false;lastPool=null;});
