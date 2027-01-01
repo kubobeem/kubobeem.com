@@ -6,7 +6,7 @@ export default {
     if (url.pathname === "/icon.svg" || url.pathname === "/favicon.svg") {
       return new Response(ICON, {headers:{"content-type":"image/svg+xml","cache-control":"public, max-age=86400"}});
     }
-    if ((url.pathname === "/cat7.glb"||url.pathname==="/three.module.js"||url.pathname==="/GLTFLoader.js"||url.pathname==="/utils/BufferGeometryUtils.js"||url.pathname.startsWith("/sky-")) && env && env.ASSETS) {
+    if ((url.pathname === "/cat7.glb"||url.pathname==="/three.module.js"||url.pathname==="/GLTFLoader.js"||url.pathname==="/utils/BufferGeometryUtils.js"||url.pathname.startsWith("/sky-")||url.pathname==="/ship1.glb") && env && env.ASSETS) {
       const r = await env.ASSETS.fetch(request);
       const h = new Headers(r.headers);
       h.set("cache-control","public, max-age=604800, immutable");
@@ -856,20 +856,17 @@ window.__splashStep=function(){
   }
   spGeo.attributes.position.needsUpdate=true;
 };
-const boat=new THREE.Group();
-const hull=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.09,0.42,4,1),
-  new THREE.MeshStandardMaterial({color:0x8a5a34,roughness:0.8}));
-hull.rotation.x=Math.PI/2;hull.rotation.y=Math.PI/4;hull.position.y=0.02;
-boat.add(hull);
-const mast=new THREE.Mesh(new THREE.CylinderGeometry(0.006,0.006,0.34,6),
-  new THREE.MeshStandardMaterial({color:0x6b4423}));
-mast.position.y=0.20;boat.add(mast);
-const sailGeo=new THREE.BufferGeometry();
-sailGeo.setAttribute("position",new THREE.BufferAttribute(new Float32Array([0,0.36,0, 0,0.06,0, 0,0.06,0.20]),3));
-sailGeo.computeVertexNormals();
-boat.add(new THREE.Mesh(sailGeo,new THREE.MeshStandardMaterial({color:0xf5f0e4,side:THREE.DoubleSide})));
-boat.scale.setScalar(1.9);scene.add(boat);
+const boat=new THREE.Group();scene.add(boat);
 window.__boat={g:boat,a:0,t:0};
+new GLTFLoader().load("/ship1.glb",g=>{
+  const m=g.scene;
+  const box=new THREE.Box3().setFromObject(m);
+  const size=box.getSize(new THREE.Vector3());
+  const sc=0.95/Math.max(size.x,size.z);
+  m.scale.setScalar(sc);
+  m.position.y=-box.min.y*sc-0.06;
+  boat.add(m);
+});
 window.__animals={fishes,birds};
 const clock=new THREE.Clock();
 function frame3d(){
@@ -921,11 +918,11 @@ function frame3d(){
       BT.g.rotation.y=BT.a+Math.PI;
       BT.g.rotation.z=Math.sin(now*1.7)*0.06;
       if(BT.t%3===0&&window.__addDrop){
-        window.__addDrop(bx,bz,0.10,-0.05);
+        window.__addDrop(bx,bz,0.16,-0.14);
         const sx=bx-Math.sin(BT.a+Math.PI)*0.22,sz=bz-Math.cos(BT.a+Math.PI)*0.22;
-        window.__addDrop(sx,sz,0.13,-0.035);
+        window.__addDrop(sx,sz,0.20,-0.10);
       }
-      if(BT.t%14===0&&window.__splash)window.__splash(bx,bz,10,0.4);
+      if(BT.t%8===0&&window.__splash)window.__splash(bx,bz,26,0.7);
     }
       for(const b of AN.birds){
         const a=now*b.sp*6.28+b.ph;
