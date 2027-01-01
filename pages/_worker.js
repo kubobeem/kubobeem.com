@@ -914,15 +914,18 @@ function frame3d(){
     if(BT){
       BT.a+=0.009;BT.t+=1;
       const bx=Math.sin(BT.a)*1.05,bz=-0.55+Math.cos(BT.a)*0.62;
+      const vx=Math.cos(BT.a)*1.05,vz=-Math.sin(BT.a)*0.62;
+      const sp=Math.hypot(vx,vz),ux=vx/sp,uz=vz/sp;
       BT.g.position.set(bx,0.01+Math.sin(now*2.2)*0.012,bz);
-      BT.g.rotation.y=BT.a+Math.PI;
+      BT.g.rotation.y=Math.atan2(ux,uz);
       BT.g.rotation.z=Math.sin(now*1.7)*0.06;
       if(BT.t%2===0&&window.__addDrop){
-        window.__addDrop(bx,bz,0.13,0.045);
-        const sx=bx-Math.sin(BT.a+Math.PI)*0.22,sz=bz-Math.cos(BT.a+Math.PI)*0.22;
-        window.__addDrop(sx,sz,0.17,-0.04);
+        window.__addDrop(bx+ux*0.32,bz+uz*0.32,0.11,0.022);
+        window.__addDrop(bx-ux*0.38,bz-uz*0.38,0.15,-0.024);
+        window.__addDrop(bx-ux*0.30-uz*0.13,bz-uz*0.30+ux*0.13,0.09,-0.006);
+        window.__addDrop(bx-ux*0.30+uz*0.13,bz-uz*0.30-ux*0.13,0.09,-0.006);
       }
-      if(BT.t%8===0&&window.__splash)window.__splash(bx,bz,44,1.0);
+      if(BT.t%8===0&&window.__splash)window.__splash(bx+ux*0.32,bz+uz*0.32,44,1.0);
     }
       for(const b of AN.birds){
         const a=now*b.sp*6.28+b.ph;
