@@ -842,7 +842,7 @@ function frame3d(){
           const k=f.t/0.85;
           if(k>=1){f.g.visible=false;if(window.__addDrop)window.__addDrop(f.x+f.dx,f.z+f.dz,0.10,-0.085);if(window.__splash)window.__splash(f.x+f.dx,f.z+f.dz,110,1.25);}
           else{
-            f.g.position.set(f.x+f.dx*k,Math.sin(k*Math.PI)*0.30-0.03,f.z+f.dz*k);
+            f.g.position.set(f.x+f.dx*k,Math.sin(k*Math.PI)*0.42-0.03,f.z+f.dz*k);
             f.g.rotation.x=(k-0.5)*1.9;
           }
         }
@@ -851,7 +851,7 @@ function frame3d(){
     const BT=window.__boat;
     if(BT){
       BT.a+=0.0016;BT.t+=1;
-      const bx=Math.sin(BT.a)*1.55,bz=-0.75+Math.cos(BT.a)*0.95;
+      const bx=Math.sin(BT.a)*1.05,bz=-0.55+Math.cos(BT.a)*0.62;
       BT.g.position.set(bx,0.01+Math.sin(now*2.2)*0.012,bz);
       BT.g.rotation.y=BT.a+Math.PI;
       BT.g.rotation.z=Math.sin(now*1.7)*0.06;
