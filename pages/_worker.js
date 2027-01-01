@@ -75,7 +75,7 @@ export default {
   <img src="/icon.svg" alt="くぁー" width="40" height="40">
   <div><div class="t">くぁーの余ってるドメイン</div><div class="s">kubobeem.com</div></div>
 </header>
-<div class="hint">ドラッグで視点回転とかき回し　記事は沈めたり引っ張ったり　タップで開く</div>
+<div class="hint">1本指でかき回す　2本指で視点回転・ズーム　記事タップで開く</div>
 <nav>
   <a href="https://kubobeem.me/">kubobeem.me</a>
   <a href="https://kubobeem.tech/">kubobeem.tech</a>
@@ -345,7 +345,7 @@ function spawnCard(px,pz){
   cards.push({title:a.title,link:a.link,el:el,px:px,pz:pz,y:-60,vy:0,state:0,age:0,alpha:1,
     rot:(Math.random()-0.5)*0.16,vr:(Math.random()-0.5)*0.006,
     spin:Math.random()*360,phase:Math.random()*6.28,sink:0,svy:0,grabbed:false,sx:0,sy:0,w:0,h:0,
-    py:1.7,vy:0,vx:0,vz:0,tiltV:0,
+    py:1.7,vy:0,vx:0,vz:0,tiltA:0,tiltV:0,yawA:0,yawV:0,
     density:0.45+((a.title.split("").reduce(function(acc,c){return acc+c.charCodeAt(0)*7;},0)%100)/100)*0.82});
   
 }
@@ -378,33 +378,53 @@ fetch("/feed.xml").then(function(r){return r.text();}).then(function(txt){
   articles=[{title:"kubobeem.tech",link:"https://kubobeem.tech/"}];
   dropArticles(4);
 });
-/* ---------- interaction ---------- */
-var down=false,lastPool=null,moved=0;
-function pointerPool(e){
-  return rayToWater(e.clientX,e.clientY);
-}
+/* ---------- interaction: 1 finger water, 2 fingers orbit ---------- */
+var pointers=new Map(),lastPool=null,orbitMid=null,orbitDist=0;
+function pointerPool(e){return rayToWater(e.clientX,e.clientY);}
 cv.addEventListener("pointerdown",function(e){
-  down=true;moved=0;lastPX=e.clientX;lastPY=e.clientY;azV=0;elV=0;
-  var p=pointerPool(e);lastPool=p;
-  if(p){
-    addDrop(p.x,p.z,0.16,-0.55);
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  cv.setPointerCapture(e.pointerId);
+  if(pointers.size===1){
+    var p=pointerPool(e);lastPool=p;
+    if(p)addDrop(p.x,p.z,0.16,-0.55);
+  }else if(pointers.size===2){
+    var pts=[...pointers.values()];
+    orbitMid={x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2};
+    orbitDist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+    lastPool=null;azV=0;elV=0;
   }
 });
-window.addEventListener("pointerup",function(){down=false;lastPool=null;});
-var lastPX=0,lastPY=0;
+function endPointer(e){
+  pointers.delete(e.pointerId);
+  if(pointers.size<2)orbitMid=null;
+  if(pointers.size===0)lastPool=null;
+}
+cv.addEventListener("pointerup",endPointer);
+cv.addEventListener("pointercancel",endPointer);
 cv.addEventListener("pointermove",function(e){
-  if(down){
-    var dx=e.clientX-lastPX,dy=e.clientY-lastPY;
-    az-=dx*0.0052;el=Math.max(0.14,Math.min(1.18,el+dy*0.0038));
-    azV=-dx*0.0052;elV=dy*0.0038;updateCam();
+  if(pointers.has(e.pointerId))pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pointers.size>=2&&orbitMid){
+    var pts=[...pointers.values()];
+    var mid={x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2};
+    var dist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+    var dx=mid.x-orbitMid.x,dy=mid.y-orbitMid.y;
+    az-=dx*0.006;el=Math.max(0.14,Math.min(1.18,el+dy*0.0042));
+    azV=-dx*0.006;elV=dy*0.0042;
+    if(orbitDist>0)camK=Math.max(0.75,Math.min(1.9,camK*orbitDist/Math.max(20,dist)));
+    orbitMid=mid;orbitDist=dist;updateCam();
+    return;
   }
-  lastPX=e.clientX;lastPY=e.clientY;
-  var p=pointerPool(e);
+  var p=pointerPool(e),down=pointers.size===1;
   if(p&&lastPool){
     var d=Math.hypot(p.x-lastPool.x,p.z-lastPool.z);
     if(d>0.02){
       addDrop(p.x,p.z,0.11,down?-0.34:-0.16);
-      moved+=d;lastPool=p;
+      // current pushes floating cubes along the stir
+      for(var i=0;i<cards.length;i++){var c=cards[i];
+        if(c.state===1&&Math.hypot(c.px-p.x,c.pz-p.z)<0.7){
+          c.vx+=(p.x-lastPool.x)*0.06;c.vz+=(p.z-lastPool.z)*0.06;
+        }}
+      lastPool=p;
     }
   }else if(p&&!down){
     addDrop(p.x,p.z,0.09,-0.07);lastPool=p;
@@ -421,7 +441,7 @@ if(!reduced)setInterval(function(){
 },900);
 var t=0;
 function frame(){
-  if(!down&&(Math.abs(azV)>0.0002||Math.abs(elV)>0.0002)){
+  if(pointers.size<2&&(Math.abs(azV)>0.0002||Math.abs(elV)>0.0002)){
     az+=azV;el=Math.max(0.14,Math.min(1.18,el+elV));
     azV*=0.94;elV*=0.94;updateCam();
   }
@@ -450,46 +470,59 @@ function frame(){
         addDrop(L.px,L.pz,0.20,-0.35-Math.abs(L.vy)*1.1);
       }
     }else{
-      // submerged fraction of the block
-      var sub=Math.max(0,Math.min(1,(surfH-(L.py-halfH))/(2*halfH)));
-      var buoy=(sub/L.density-1)*0.012; // gravity vs buoyancy
-      L.vy+=buoy;
-      L.vy*=sub>0?0.90:0.995; // water drag
-      if(L.grabbed)L.vy+=(-0.42-L.py)*0.010;
-      L.py+=L.vy;
-      var floorY=-DEPTH+halfH+0.02;
-      if(L.py<floorY){L.py=floorY;L.vy*=-0.25;}
-      if(L.py>0.35){L.py=0.35;L.vy*=-0.3;}
-      // drift, wall bounce, block-block push
-      L.px+=L.vx+Math.sin(t*0.4+L.phase)*0.0006;
-      L.pz+=L.vz+Math.cos(t*0.33+L.phase)*0.0005;
-      L.vx*=0.96;L.vz*=0.96;
-      if(L.px<-PW*0.82){L.px=-PW*0.82;L.vx=Math.abs(L.vx)*0.6;}
-      if(L.px>PW*0.82){L.px=PW*0.82;L.vx=-Math.abs(L.vx)*0.6;}
-      if(L.pz<-PD*0.78){L.pz=-PD*0.78;L.vz=Math.abs(L.vz)*0.6;}
-      if(L.pz>PD*0.86){L.pz=PD*0.86;L.vz=-Math.abs(L.vz)*0.6;}
+      for(var sub2=0;sub2<2;sub2++){
+        var surfH2=heightAt(L.px,L.pz)*0.14;
+        var sub=Math.max(0,Math.min(1,(surfH2-(L.py-halfH))/(2*halfH)));
+        // gravity vs buoyancy, mass = density
+        var acc=-0.011+sub/L.density*0.011;
+        // quadratic water drag + linear
+        acc-=L.vy*Math.abs(L.vy)*1.9*sub+L.vy*0.035*sub;
+        if(L.grabbed)acc+=(-0.42-L.py)*0.004;
+        L.vy+=acc;L.py+=L.vy;
+        var floorY=-DEPTH+halfH+0.02;
+        if(L.py<floorY){L.py=floorY;if(L.vy<0)L.vy*=-0.22;}
+        if(L.py>0.4){L.py=0.4;L.vy*=-0.3;}
+        // horizontal: wave slope push + drag
+        var slopeX=(heightAt(L.px+0.18,L.pz)-heightAt(L.px-0.18,L.pz));
+        var slopeZ=(heightAt(L.px,L.pz+0.18)-heightAt(L.px,L.pz-0.18));
+        L.vx+=slopeX*0.0016*sub;L.vz+=slopeZ*0.0016*sub;
+        var hd=sub>0?0.985:0.999;
+        L.vx*=hd;L.vz*=hd;
+        L.px+=L.vx;L.pz+=L.vz;
+        if(L.px<-PW*0.88){L.px=-PW*0.88;L.vx=Math.abs(L.vx)*0.55;}
+        if(L.px>PW*0.88){L.px=PW*0.88;L.vx=-Math.abs(L.vx)*0.55;}
+        if(L.pz<-PD*0.9){L.pz=-PD*0.9;L.vz=Math.abs(L.vz)*0.55;}
+        if(L.pz>PD*0.9){L.pz=PD*0.9;L.vz=-Math.abs(L.vz)*0.55;}
+        // tilt: buoyancy torque toward wave slope, damped spring
+        var tiltTarget=Math.max(-0.5,Math.min(0.5,slopeX*2.2));
+        L.tiltV+=(tiltTarget-L.tiltA)*0.02*sub-L.tiltV*0.08;
+        L.tiltA+=L.tiltV;
+        L.yawV*=0.97;L.yawA+=L.yawV;
+      }
+      var subNow=Math.max(0,Math.min(1,(surfH-(L.py-halfH))/(2*halfH)));
+      if(Math.abs(L.vy)>0.03&&subNow>0&&subNow<1&&Math.random()<0.6)
+        addDrop(L.px,L.pz,0.09,L.vy>0?0.13:-0.15);
+      // cube-cube collision with mass
       for(var oi=0;oi<cards.length;oi++){
         var O=cards[oi];if(O===L||O.state!==1||oi<li)continue;
         var dx=L.px-O.px,dz=L.pz-O.pz,dy=L.py-O.py;
         var d=Math.hypot(dx,dz),minD=0.52;
         if(d>0.001&&d<minD&&Math.abs(dy)<0.34){
-          var nx=dx/d,nz=dz/d,overlap=(minD-d)/2;
-          L.px+=nx*overlap;L.pz+=nz*overlap;
-          O.px-=nx*overlap;O.pz-=nz*overlap;
-          var rvx=L.vx-O.vx,rvz=L.vz-O.vz;
-          var vn=rvx*nx+rvz*nz;
-          if(vn<0){ // approaching: elastic impulse, restitution 0.45
-            var j=-(1+0.45)*vn/2;
-            L.vx+=j*nx;L.vz+=j*nz;O.vx-=j*nx;O.vz-=j*nz;
-            L.phase+=j*2;O.phase-=j*2;
-            if(Math.abs(vn)>0.01)addDrop((L.px+O.px)/2,(L.pz+O.pz)/2,0.10,-0.12);
+          var nx=dx/d,nz=dz/d,overlap=minD-d;
+          var mL=L.density,mO=O.density,mt=mL+mO;
+          L.px+=nx*overlap*(mO/mt);L.pz+=nz*overlap*(mO/mt);
+          O.px-=nx*overlap*(mL/mt);O.pz-=nz*overlap*(mL/mt);
+          var vn=(L.vx-O.vx)*nx+(L.vz-O.vz)*nz;
+          if(vn<0){
+            var j=-(1+0.45)*vn/(1/mL+1/mO);
+            L.vx+=j/mL*nx;L.vz+=j/mL*nz;
+            O.vx-=j/mO*nx;O.vz-=j/mO*nz;
+            L.yawV+=j*0.15;O.yawV-=j*0.15;
+            L.tiltV+=j*0.1;O.tiltV-=j*0.1;
+            if(Math.abs(vn)>0.008)addDrop((L.px+O.px)/2,(L.pz+O.pz)/2,0.10,-0.12);
           }
-        }else if(d<=0.001&&Math.abs(dy)<0.34){
-          L.px+=0.01;O.px-=0.01;
         }
       }
-      if(Math.abs(L.vy)>0.05&&sub>0&&sub<1&&Math.random()<0.6)
-        addDrop(L.px,L.pz,0.09,L.vy>0?0.13:-0.15);
       L.spin+=(Math.round(L.spin/360)*360-L.spin)*0.08;
       
     }
@@ -498,9 +531,9 @@ function frame(){
     var sc=Math.max(0.8,Math.min(1.25,proj.scale*2.5));
     var depthFade=L.py<0?Math.max(0.45,1+L.py*0.28):1;
     var slope=(heightAt(L.px+0.15,L.pz)-heightAt(L.px-0.15,L.pz))*40;
-    var tilt=L.state===1?50+Math.max(-16,Math.min(16,slope+L.vy*60))
+    var tilt=L.state===1?50+L.tiltA*57.3
                          :Math.sin(L.spin*Math.PI/180)*62;
-    var yaw=L.state===1?-24-(az-0.588)*57.3+Math.sin(t*0.8+L.phase)*3
+    var yaw=L.state===1?-24-(az-0.588)*57.3+L.yawA*57.3
                         :Math.cos(L.spin*Math.PI/180)*18;
     var fade=Math.max(0,L.alpha*depthFade);
     for(var fi=0;fi<L.el.children.length;fi++)
