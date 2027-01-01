@@ -45,6 +45,9 @@ export default {
   .face.side{background:linear-gradient(180deg,rgba(120,195,235,.72),rgba(45,130,190,.68));}
   .face.front{background:linear-gradient(180deg,rgba(95,175,225,.75),rgba(25,105,170,.72));}
   .face.bottom{background:rgba(40,110,165,.55);}
+  #cat{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d;pointer-events:none}
+  .part{position:absolute;left:0;top:0;transform-style:preserve-3d}
+  .pf{position:absolute;inset:0;border-radius:3px}
   header{position:fixed;top:12px;left:12px;display:flex;align-items:center;gap:10px;
          padding:8px 16px 8px 8px;pointer-events:none;z-index:3;border-radius:999px;
          background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.55);
@@ -70,7 +73,7 @@ export default {
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="lgdefs"></defs></svg>
 <canvas id="gl"></canvas>
 <canvas id="letters"></canvas>
-<div id="cards"></div>
+<div id="cards"></div><div id="cat"></div>
 <header>
   <img src="/icon.svg" alt="くぁー" width="40" height="40">
   <div><div class="t">くぁーの余ってるドメイン</div><div class="s">kubobeem.com</div></div>
@@ -99,7 +102,7 @@ function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
 var FWD=norm([TGT[0]-CAM[0],TGT[1]-CAM[1],TGT[2]-CAM[2]]);
 var RIGHT=norm(cross(FWD,[0,1,0]));
 var UP=cross(RIGHT,FWD);
-var PW=2.3,PD=2.0,DEPTH=2.2; // pool half width/depth, floor depth
+var PW=3.8,PD=3.4,DEPTH=2.2; // pool half width/depth, floor depth
 var W=0,H=0,DPR=1;
 function project(p){
   var d=[p[0]-CAM[0],p[1]-CAM[1],p[2]-CAM[2]];
@@ -118,7 +121,7 @@ function rayToWater(sx,sy){
   return {x:x,z:z};
 }
 /* ---------- heightfield simulation ---------- */
-var NX=200,NZ=166;
+var NX=272,NZ=244;
 var h=new Float32Array(NX*NZ),v=new Float32Array(NX*NZ);
 function idx(x,z){return z*NX+x;}
 function addDrop(px,pz,radius,strength){
@@ -173,7 +176,7 @@ var FS=[
 "uniform sampler2D tex;",
 "uniform float aspect,time;",
 "uniform vec3 cam,fwd,right,upv;",
-"const float PW=2.3,PD=2.0,DEPTH=2.2,FOVT=0.62;",
+"const float PW=3.8,PD=3.4,DEPTH=2.2,FOVT=0.62;",
 "float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}",
 "vec3 tileColor(vec2 p,vec3 base){",
 "  float n=hash(floor(p*3.0))*0.05+hash(floor(p*9.0))*0.03;",
@@ -430,6 +433,106 @@ cv.addEventListener("pointermove",function(e){
     addDrop(p.x,p.z,0.09,-0.07);lastPool=p;
   }
 });
+
+/* ---------- walking cat on the water ---------- */
+var catEl=document.getElementById("cat");
+function box(w,h,d,color,shade){
+  var el=document.createElement("div");el.className="part";
+  el.style.width=w+"px";el.style.height=h+"px";
+  el.style.marginLeft=(-w/2)+"px";el.style.marginTop=(-h/2)+"px";
+  var faces=[
+    ["rotateX(90deg) translateZ("+(h/2)+"px)",w,d,color],
+    ["rotateX(-90deg) translateZ("+(h/2)+"px)",w,d,shade],
+    ["translateZ("+(d/2)+"px)",w,h,color],
+    ["rotateY(180deg) translateZ("+(d/2)+"px)",w,h,shade],
+    ["rotateY(90deg) translateZ("+(w/2)+"px)",d,h,shade],
+    ["rotateY(-90deg) translateZ("+(w/2)+"px)",d,h,color]
+  ];
+  faces.forEach(function(f){
+    var face=document.createElement("div");face.className="pf";
+    face.style.width=f[1]+"px";face.style.height=f[2]+"px";
+    face.style.left=((w-f[1])/2)+"px";face.style.top=((h-f[2])/2)+"px";
+    face.style.transform=f[0];face.style.background=f[3];
+    el.appendChild(face);
+  });
+  return el;
+}
+var WHITE="#f4f1ea",SHADE="#cfc8ba",DARK="#3a3630",PINK="#e8a7b8";
+var catBody=box(34,26,64,WHITE,SHADE);
+catBody.style.transform="translateY(-34px)";
+catEl.appendChild(catBody);
+var catHead=box(30,28,28,WHITE,SHADE);
+catHead.style.transform="translate3d(0,-52px,42px)";
+catEl.appendChild(catHead);
+[-10,10].forEach(function(x){
+  var ear=box(10,14,4,WHITE,PINK);
+  ear.style.transform="translate3d("+x+"px,-72px,40px) rotateZ("+(x<0?-12:12)+"deg)";
+  catEl.appendChild(ear);
+});
+[-8,8].forEach(function(x){
+  var eye=box(4,6,2,DARK,DARK);
+  eye.style.transform="translate3d("+x+"px,-54px,57px)";
+  catEl.appendChild(eye);
+});
+var nose=box(5,3,2,PINK,PINK);
+nose.style.transform="translate3d(0,-47px,57px)";
+catEl.appendChild(nose);
+var catTail=[];
+for(var ti=0;ti<3;ti++){
+  var seg=box(9,9,20,WHITE,SHADE);
+  catEl.appendChild(seg);catTail.push(seg);
+}
+var catLegs=[];
+[[-12,22],[12,22],[-12,-22],[12,-22]].forEach(function(pos,i){
+  var leg=document.createElement("div");leg.className="part";
+  leg.style.transform="translate3d("+pos[0]+"px,-22px,"+pos[1]+"px)";
+  var limb=box(10,30,10,WHITE,SHADE);
+  limb.style.transform="translateY(13px)";
+  leg.appendChild(limb);catEl.appendChild(leg);
+  catLegs.push({el:leg,x:pos[0],z:pos[1],phase:(i===0||i===3)?0:Math.PI,wasDown:false});
+});
+var cat={x:0.3,z:0.2,heading:0.6,speed:0.0038,phase:0,turn:0};
+function updateCat(t){
+  // wander steering, stay in the sea area
+  cat.turn+=(Math.random()-0.5)*0.004;
+  cat.turn*=0.96;
+  var edge=Math.max(Math.abs(cat.x)/(PW*0.8),Math.abs(cat.z)/(PD*0.8));
+  if(edge>0.85){
+    var toCenter=Math.atan2(-cat.x,-cat.z);
+    var diff=((toCenter-cat.heading+Math.PI*3)%(Math.PI*2))-Math.PI;
+    cat.heading+=diff*0.03;
+  }
+  cat.heading+=cat.turn;
+  cat.x+=Math.sin(cat.heading)*cat.speed;
+  cat.z+=Math.cos(cat.heading)*cat.speed;
+  cat.phase+=0.16;
+  var bobY=Math.abs(Math.sin(cat.phase))*2.2;
+  var proj=project([cat.x,heightAt(cat.x,cat.z)*0.14,cat.z]);
+  var sc=Math.max(0.55,Math.min(1.35,proj.scale*2.6));
+  var yawDeg=cat.heading*57.3-(az-0.588)*57.3;
+  catEl.style.transform=
+    "translate("+proj.x+"px,"+proj.y+"px) perspective(900px) "+
+    "rotateX("+(-50+(el-0.5)*30)+"deg) rotateY("+yawDeg+"deg) scale("+sc+")";
+  catBody.style.transform="translateY("+(-34-bobY)+"px) rotateX("+(Math.sin(cat.phase*2)*2)+"deg)";
+  catHead.style.transform="translate3d(0,"+(-52-bobY*1.2)+"px,42px) rotateX("+(Math.sin(cat.phase*2+1)*3)+"deg)";
+  catTail.forEach(function(seg,i){
+    var wag=Math.sin(t*2.4-i*0.9)*14;
+    seg.style.transform="translate3d("+(Math.sin(t*2.4-i*0.9)*4*(i+1))+"px,"+
+      (-46-i*9-bobY)+"px,"+(-36-i*13)+"px) rotateX("+(-38-i*16)+"deg) rotateY("+wag+"deg)";
+  });
+  catLegs.forEach(function(leg){
+    var swing=Math.sin(cat.phase+leg.phase);
+    leg.el.style.transform="translate3d("+leg.x+"px,"+(-22-bobY)+"px,"+leg.z+"px) rotateX("+(swing*34)+"deg)";
+    var down=swing<-0.92;
+    if(down&&!leg.wasDown){
+      var lx=leg.x/90,lz=(leg.z+swing*10)/90;
+      var wx=cat.x+lx*Math.cos(cat.heading)+lz*Math.sin(cat.heading);
+      var wz=cat.z-lx*Math.sin(cat.heading)+lz*Math.cos(cat.heading);
+      addDrop(wx,wz,0.075,-0.20);
+    }
+    leg.wasDown=down;
+  });
+}
 /* ---------- main loop ---------- */
 resize();
 for(var k=0;k<14;k++)addDrop((Math.random()*2-1)*PW*0.8,(Math.random()*2-1)*PD*0.8,0.12,-0.3);
@@ -544,6 +647,7 @@ function frame(){
         ?"perspective(900px) rotateX("+(-tilt)+"deg) rotateY("+yaw+"deg) scale("+sc+")"
         :"perspective(900px) rotateX("+L.spin+"deg) rotateY("+(L.spin*0.7)+"deg) scale("+sc+")");
   }
+  updateCat(t);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
