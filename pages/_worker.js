@@ -806,6 +806,71 @@ new GLTFLoader().load("/cat7.glb",g=>{
   const walk=g.animations.find(a=>/walk/i.test(a.name))||g.animations[0];
   if(walk)mixer.clipAction(walk).play();
 });
+const fishMat=new THREE.MeshStandardMaterial({color:0x9fc8d8,roughness:0.35,metalness:0.55});
+const fishes=[];
+for(let i=0;i<5;i++){
+  const f=new THREE.Group();
+  const body=new THREE.Mesh(new THREE.SphereGeometry(0.05,12,8),fishMat);
+  body.scale.set(0.8,1.15,3.1);f.add(body);
+  const tail=new THREE.Mesh(new THREE.ConeGeometry(0.045,0.09,8),fishMat);
+  tail.rotation.x=-Math.PI/2;tail.position.z=-0.16;tail.scale.x=0.3;f.add(tail);
+  f.visible=false;scene.add(f);
+  fishes.push({g:f,t:-Math.random()*8,x:0,z:0,dx:0,dz:0});
+}
+const birdMat=new THREE.MeshBasicMaterial({color:0x22303c,side:THREE.DoubleSide});
+const birds=[];
+for(let i=0;i<7;i++){
+  const b=new THREE.Group();
+  const wgeo=new THREE.PlaneGeometry(0.30,0.09);
+  const wl=new THREE.Mesh(wgeo,birdMat);wl.position.x=-0.15;
+  const wr=new THREE.Mesh(wgeo,birdMat);wr.position.x=0.15;
+  const pl=new THREE.Group(),pr=new THREE.Group();
+  pl.add(wl);pr.add(wr);b.add(pl);b.add(pr);scene.add(b);
+  birds.push({g:b,pl,pr,ph:Math.random()*6.28,r:1.4+Math.random()*0.9,h:0.55+Math.random()*0.45,sp:0.05+Math.random()*0.04});
+}
+const SPN=600,spPos=new Float32Array(SPN*3),spVel=new Float32Array(SPN*3),spLife=new Float32Array(SPN);
+for(let i=0;i<SPN;i++)spPos[i*3+1]=-10;
+const spGeo=new THREE.BufferGeometry();
+spGeo.setAttribute("position",new THREE.BufferAttribute(spPos,3));
+const splash=new THREE.Points(spGeo,new THREE.PointsMaterial({color:0xeaf6ff,size:0.022,transparent:true,opacity:0.9}));
+splash.frustumCulled=false;scene.add(splash);
+let spHead=0;
+window.__splash=function(x,z,n,power){
+  for(let i=0;i<n;i++){
+    const j=spHead;spHead=(spHead+1)%SPN;
+    spPos[j*3]=x;spPos[j*3+1]=0.01;spPos[j*3+2]=z;
+    const a=Math.random()*6.28,r=(0.15+Math.random()*0.5)*power;
+    spVel[j*3]=Math.sin(a)*r;spVel[j*3+1]=(0.9+Math.random()*1.1)*power;spVel[j*3+2]=Math.cos(a)*r;
+    spLife[j]=0.55+Math.random()*0.4;
+  }
+};
+window.__splashStep=function(){
+  for(let i=0;i<SPN;i++){
+    if(spLife[i]<=0)continue;
+    spLife[i]-=0.016;
+    spVel[i*3+1]-=3.4*0.016;
+    spPos[i*3]+=spVel[i*3]*0.016;
+    spPos[i*3+1]+=spVel[i*3+1]*0.016;
+    spPos[i*3+2]+=spVel[i*3+2]*0.016;
+    if(spLife[i]<=0||spPos[i*3+1]<-0.02){spLife[i]=0;spPos[i*3+1]=-10;}
+  }
+  spGeo.attributes.position.needsUpdate=true;
+};
+const boat=new THREE.Group();
+const hull=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.09,0.42,4,1),
+  new THREE.MeshStandardMaterial({color:0x8a5a34,roughness:0.8}));
+hull.rotation.x=Math.PI/2;hull.rotation.y=Math.PI/4;hull.position.y=0.02;
+boat.add(hull);
+const mast=new THREE.Mesh(new THREE.CylinderGeometry(0.006,0.006,0.34,6),
+  new THREE.MeshStandardMaterial({color:0x6b4423}));
+mast.position.y=0.20;boat.add(mast);
+const sailGeo=new THREE.BufferGeometry();
+sailGeo.setAttribute("position",new THREE.BufferAttribute(new Float32Array([0,0.36,0, 0,0.06,0, 0,0.06,0.20]),3));
+sailGeo.computeVertexNormals();
+boat.add(new THREE.Mesh(sailGeo,new THREE.MeshStandardMaterial({color:0xf5f0e4,side:THREE.DoubleSide})));
+boat.scale.setScalar(1.9);scene.add(boat);
+window.__boat={g:boat,a:0,t:0};
+window.__animals={fishes,birds};
 const clock=new THREE.Clock();
 function frame3d(){
   requestAnimationFrame(frame3d);
