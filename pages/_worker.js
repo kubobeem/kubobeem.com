@@ -693,13 +693,13 @@ scene.add(new THREE.HemisphereLight(0xffffff,0x3a7ca8,1.15));
 const sun=new THREE.DirectionalLight(0xffffff,1.6);
 sun.position.set(2,4,1.5);scene.add(sun);
 const camera=new THREE.PerspectiveCamera(64,1,0.05,60);
-let catObj=null,mixer=null;
+let catObj=null,mixer=null,catBaseY=0;
 new GLTFLoader().load("/cat.glb",g=>{
   catObj=g.scene;
   const box=new THREE.Box3().setFromObject(catObj);
   const size=box.getSize(new THREE.Vector3());
   const scale=0.44/Math.max(size.x,size.z);
-  catObj.scale.setScalar(scale);
+  catObj.scale.setScalar(scale);catBaseY=-box.min.y*scale;
   catObj.traverse(o=>{if(o.isMesh)o.frustumCulled=false;});
   scene.add(catObj);document.getElementById('catload').remove();
   mixer=new THREE.AnimationMixer(catObj);
@@ -723,7 +723,7 @@ function frame3d(){
   }
   const cat=window.__catState&&window.__catState();
   if(catObj&&cat){
-    catObj.position.set(cat.x,0.02,cat.z);
+    catObj.position.set(cat.x,catBaseY-0.03,cat.z);
     catObj.rotation.y=cat.heading;
   }
   if(mixer)mixer.update(clock.getDelta());
