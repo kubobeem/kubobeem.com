@@ -917,10 +917,10 @@ function frame3d(){
       BT.g.position.set(bx,0.01+Math.sin(now*2.2)*0.012,bz);
       BT.g.rotation.y=BT.a+Math.PI;
       BT.g.rotation.z=Math.sin(now*1.7)*0.06;
-      if(window.__addDrop){
-        window.__addDrop(bx,bz,0.15,-0.075);
+      if(BT.t%2===0&&window.__addDrop){
+        window.__addDrop(bx,bz,0.13,0.045);
         const sx=bx-Math.sin(BT.a+Math.PI)*0.22,sz=bz-Math.cos(BT.a+Math.PI)*0.22;
-        window.__addDrop(sx,sz,0.19,-0.055);
+        window.__addDrop(sx,sz,0.17,-0.04);
       }
       if(BT.t%8===0&&window.__splash)window.__splash(bx,bz,44,1.0);
     }
