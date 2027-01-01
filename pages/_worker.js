@@ -75,7 +75,7 @@ export default {
   <img src="/icon.svg" alt="くぁー" width="40" height="40">
   <div><div class="t">くぁーの余ってるドメイン</div><div class="s">kubobeem.com</div></div>
 </header>
-<div class="hint">1本指でかき回す　2本指で視点回転・ズーム　記事タップで開く</div>
+<div class="hint">1本指でかき回す　2本指で視点回転・ズーム</div>
 <nav>
   <a href="https://kubobeem.me/">kubobeem.me</a>
   <a href="https://kubobeem.tech/">kubobeem.tech</a>
@@ -349,7 +349,7 @@ function spawnCard(px,pz){
     density:0.62+((a.title.split("").reduce(function(acc,c){return acc+c.charCodeAt(0)*7;},0)%100)/100)*0.78});
   
 }
-function dropArticles(n){
+function dropArticles(n){return;
   for(var i=0;i<n;i++){
     (function(i){
       setTimeout(function(){
