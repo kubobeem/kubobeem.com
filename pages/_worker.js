@@ -487,7 +487,7 @@ var skyTexture=gl?gl.createTexture():null,skyReady=false;
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
     skyReady=true;
   };
-  img.src="/sky-"+name+".jpg";
+  img.src="/sky-"+name+".webp";
 })();
 /* ---------- Tokyo weather ---------- */
 var WX={rain:0,wind:0.3,sun:1,sky:[0.78,0.87,0.90],top:[0.96,0.97,0.96],label:""};
