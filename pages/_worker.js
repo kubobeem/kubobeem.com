@@ -821,9 +821,9 @@ const birdMat=new THREE.MeshBasicMaterial({color:0x22303c,side:THREE.DoubleSide}
 const birds=[];
 for(let i=0;i<7;i++){
   const b=new THREE.Group();
-  const wgeo=new THREE.PlaneGeometry(0.30,0.09);
-  const wl=new THREE.Mesh(wgeo,birdMat);wl.position.x=-0.15;
-  const wr=new THREE.Mesh(wgeo,birdMat);wr.position.x=0.15;
+  const wgeo=new THREE.PlaneGeometry(0.18,0.055);
+  const wl=new THREE.Mesh(wgeo,birdMat);wl.position.x=-0.09;
+  const wr=new THREE.Mesh(wgeo,birdMat);wr.position.x=0.09;
   const pl=new THREE.Group(),pr=new THREE.Group();
   pl.add(wl);pr.add(wr);b.add(pl);b.add(pr);scene.add(b);
   birds.push({g:b,pl,pr,ph:Math.random()*6.28,r:1.4+Math.random()*0.9,h:0.55+Math.random()*0.45,sp:0.05+Math.random()*0.04});
@@ -864,7 +864,7 @@ new GLTFLoader().load("/ship1.glb",g=>{
   const size=box.getSize(new THREE.Vector3());
   const sc=0.95/Math.max(size.x,size.z);
   m.scale.setScalar(sc);
-  m.position.y=-box.min.y*sc-0.06;
+  m.position.y=-box.min.y*sc+0.10;
   boat.add(m);
 });
 window.__animals={fishes,birds};
@@ -918,11 +918,11 @@ function frame3d(){
       BT.g.rotation.y=BT.a+Math.PI;
       BT.g.rotation.z=Math.sin(now*1.7)*0.06;
       if(BT.t%3===0&&window.__addDrop){
-        window.__addDrop(bx,bz,0.16,-0.14);
+        window.__addDrop(bx,bz,0.20,-0.22);
         const sx=bx-Math.sin(BT.a+Math.PI)*0.22,sz=bz-Math.cos(BT.a+Math.PI)*0.22;
-        window.__addDrop(sx,sz,0.20,-0.10);
+        window.__addDrop(sx,sz,0.26,-0.16);
       }
-      if(BT.t%8===0&&window.__splash)window.__splash(bx,bz,26,0.7);
+      if(BT.t%8===0&&window.__splash)window.__splash(bx,bz,44,1.0);
     }
       for(const b of AN.birds){
         const a=now*b.sp*6.28+b.ph;
