@@ -847,6 +847,21 @@ function frame3d(){
           }
         }
       }
+
+    const BT=window.__boat;
+    if(BT){
+      BT.a+=0.0016;BT.t+=1;
+      const bx=Math.sin(BT.a)*1.55,bz=-0.75+Math.cos(BT.a)*0.95;
+      BT.g.position.set(bx,0.01+Math.sin(now*2.2)*0.012,bz);
+      BT.g.rotation.y=BT.a+Math.PI;
+      BT.g.rotation.z=Math.sin(now*1.7)*0.06;
+      if(BT.t%3===0&&window.__addDrop){
+        window.__addDrop(bx,bz,0.10,-0.05);
+        const sx=bx-Math.sin(BT.a+Math.PI)*0.22,sz=bz-Math.cos(BT.a+Math.PI)*0.22;
+        window.__addDrop(sx,sz,0.13,-0.035);
+      }
+      if(BT.t%14===0&&window.__splash)window.__splash(bx,bz,10,0.4);
+    }
       for(const b of AN.birds){
         const a=now*b.sp*6.28+b.ph;
         b.g.position.set(Math.sin(a)*b.r,b.h+Math.sin(now*0.7+b.ph)*0.08,-0.6+Math.cos(a)*b.r*0.55);
