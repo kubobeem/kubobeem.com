@@ -445,6 +445,7 @@ cv.addEventListener("pointermove",function(e){
 /* ---------- walking cat (Quaternius CC0, via Poly Pizza) ---------- */
 var cat={x:0.2,z:-0.5,heading:0.6,speed:0.0042,phase:0,turn:0,stepT:0,foot:1};
 window.__catState=function(){return cat;};
+window.__addDrop=addDrop;
 window.__camState=function(){return {cam:CAM,tgt:TGT,fov:FOVT};};
 function updateCat(t){
   cat.turn+=(Math.random()-0.5)*0.004;cat.turn*=0.96;
@@ -823,6 +824,36 @@ function frame3d(){
   const cat=window.__catState&&window.__catState();
   if(catObj&&cat){
     catObj.position.set(cat.x,catBaseY-0.03+Math.abs(Math.sin(performance.now()*0.0055))*0.012,cat.z);catObj.rotation.z=Math.sin(performance.now()*0.0055)*0.015;
+
+    const AN=window.__animals;
+    if(AN){
+      const now=performance.now()*0.001;
+      for(const f of AN.fishes){
+        f.t+=0.016;
+        if(f.t>4+Math.random()*4&&!f.g.visible){
+          f.t=0;f.g.visible=true;
+          f.x=(Math.random()*2-1)*1.6;f.z=-0.4-Math.random()*1.4;
+          const a=Math.random()*6.28;f.dx=Math.sin(a)*0.55;f.dz=Math.cos(a)*0.55;
+          f.g.rotation.y=a;
+          if(window.__addDrop)window.__addDrop(f.x,f.z,0.07,-0.05);
+        }
+        if(f.g.visible){
+          const k=f.t/0.85;
+          if(k>=1){f.g.visible=false;if(window.__addDrop)window.__addDrop(f.x+f.dx,f.z+f.dz,0.08,-0.06);}
+          else{
+            f.g.position.set(f.x+f.dx*k,Math.sin(k*Math.PI)*0.30-0.03,f.z+f.dz*k);
+            f.g.rotation.x=(k-0.5)*1.9;
+          }
+        }
+      }
+      for(const b of AN.birds){
+        const a=now*b.sp*6.28+b.ph;
+        b.g.position.set(Math.sin(a)*b.r,b.h+Math.sin(now*0.7+b.ph)*0.08,-0.6+Math.cos(a)*b.r*0.55);
+        b.g.rotation.y=a+Math.PI/2;
+        const flap=Math.sin(now*9+b.ph)*0.65;
+        b.pl.rotation.z=flap;b.pr.rotation.z=-flap;
+      }
+    }
     const B=window.__catBones;
     if(B){const t=performance.now()*0.0055;
       const ph=[0,Math.PI,Math.PI,0];
