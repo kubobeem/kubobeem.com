@@ -463,10 +463,10 @@ function updateCat(t){
     var lx=0.09*cat.foot,lz=0.16;
     var wx=cat.x+lx*Math.cos(cat.heading)+lz*Math.sin(cat.heading);
     var wz=cat.z-lx*Math.sin(cat.heading)+lz*Math.cos(cat.heading);
-    addDrop(wx,wz,0.13,-0.48);
+    addDrop(wx,wz,0.10,-0.20);
     var bx=cat.x-lx*Math.cos(cat.heading)-lz*Math.sin(cat.heading);
     var bz=cat.z+lx*Math.sin(cat.heading)-lz*Math.cos(cat.heading);
-    addDrop(bx,bz,0.12,-0.38);
+    addDrop(bx,bz,0.09,-0.15);
   }
 }
 /* ---------- main loop ---------- */
