@@ -1,10 +1,13 @@
 const ICON = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 312 312'><rect width='312' height='312' fill='white'/> <path d='M191,277c11-13,73,.26,97-35c17-26,11-75,4-104c-7-27-21-56-44-73C191,23,82,45,49,108c-13,24-13,45-13,71c.35,34,13,64,42,84C107,283,138,267,166,280c-.33,.99-.66,2-1,3c-21,1-51,7-72-.25c-12-4-22-14-31-23c-25-24-35-52-36-86C25,78,107,24,198,37c28,4,54,18,72,40c31,37,55,137,19,176c-13,14-34,20-52,24c-15,3-32,10-46,.35Z'/> <path d='M220,133c-1-.66-3-1-4-2c.33-.99,.66-2,1-3c.66,.17,.66,.17,4,1c-.33,1-.66,3-1,4Z'/> <path d='M143,136c.33-1,.66-3,1-4c.99,0,2,0,3,0c0,1,0,3,0,4c-1,0-3,0-4,0Z'/> <path d='M163,196c6,8,11,60,30,48c10-6,6-60-3-66c-.14-.1-2-.6-2-.66c-.53-.1-.9-.11-1,.03c-8,2-25,18-31,3c-1-3-2-7-.59-10c5,.78,6,4,9,8c9-3,18-11,27-9c24,6,24,114-17,77c-8-7-20-42-11-51Z'/> <path d='M178,280c8,3,7,24,7,32c-2,0-4,0-6,0c-1-10-4-22-1-32Z'/> </svg>";
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const url = new URL(request.url);
     const host = url.hostname;
     if (url.pathname === "/icon.svg" || url.pathname === "/favicon.svg") {
       return new Response(ICON, {headers:{"content-type":"image/svg+xml","cache-control":"public, max-age=86400"}});
+    }
+    if (url.pathname === "/cat.glb" && env && env.ASSETS) {
+      return env.ASSETS.fetch(request);
     }
     if (url.pathname === "/feed.xml" || url.pathname === "/rss.xml") {
       const r = await fetch("https://kubobeem.tech/feed.xml");
@@ -45,7 +48,7 @@ export default {
   .face.side{background:linear-gradient(180deg,rgba(120,195,235,.72),rgba(45,130,190,.68));}
   .face.front{background:linear-gradient(180deg,rgba(95,175,225,.75),rgba(25,105,170,.72));}
   .face.bottom{background:rgba(40,110,165,.55);}
-  #cat{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d;pointer-events:none}
+  #cat3d{position:fixed;inset:0;pointer-events:none;z-index:2}
   .part{position:absolute;left:0;top:0;transform-style:preserve-3d}
   .pf{position:absolute;inset:0;border-radius:3px}
   header{position:fixed;top:12px;left:12px;display:flex;align-items:center;gap:10px;
@@ -73,7 +76,7 @@ export default {
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="lgdefs"></defs></svg>
 <canvas id="gl"></canvas>
 <canvas id="letters"></canvas>
-<div id="cards"></div><div id="cat"></div>
+<div id="cards"></div><canvas id="cat3d"></canvas>
 <header>
   <img src="/icon.svg" alt="くぁー" width="40" height="40">
   <div><div class="t">くぁーの余ってるドメイン</div><div class="s">kubobeem.com</div></div>
@@ -434,69 +437,13 @@ cv.addEventListener("pointermove",function(e){
   }
 });
 
-/* ---------- walking cat on the water ---------- */
-var catEl=document.getElementById("cat");
-function box(w,h,d,color,shade){
-  var el=document.createElement("div");el.className="part";
-  el.style.width=w+"px";el.style.height=h+"px";
-  el.style.marginLeft=(-w/2)+"px";el.style.marginTop=(-h/2)+"px";
-  var faces=[
-    ["rotateX(90deg) translateZ("+(h/2)+"px)",w,d,color],
-    ["rotateX(-90deg) translateZ("+(h/2)+"px)",w,d,shade],
-    ["translateZ("+(d/2)+"px)",w,h,color],
-    ["rotateY(180deg) translateZ("+(d/2)+"px)",w,h,shade],
-    ["rotateY(90deg) translateZ("+(w/2)+"px)",d,h,shade],
-    ["rotateY(-90deg) translateZ("+(w/2)+"px)",d,h,color]
-  ];
-  faces.forEach(function(f){
-    var face=document.createElement("div");face.className="pf";
-    face.style.width=f[1]+"px";face.style.height=f[2]+"px";
-    face.style.left=((w-f[1])/2)+"px";face.style.top=((h-f[2])/2)+"px";
-    face.style.transform=f[0];face.style.background=f[3];
-    el.appendChild(face);
-  });
-  return el;
-}
-var WHITE="#f4f1ea",SHADE="#cfc8ba",DARK="#3a3630",PINK="#e8a7b8";
-var catBody=box(34,26,64,WHITE,SHADE);
-catBody.style.transform="translateY(-34px)";
-catEl.appendChild(catBody);
-var catHead=box(30,28,28,WHITE,SHADE);
-catHead.style.transform="translate3d(0,-52px,42px)";
-catEl.appendChild(catHead);
-[-10,10].forEach(function(x){
-  var ear=box(10,14,4,WHITE,PINK);
-  ear.style.transform="translate3d("+x+"px,-72px,40px) rotateZ("+(x<0?-12:12)+"deg)";
-  catEl.appendChild(ear);
-});
-[-8,8].forEach(function(x){
-  var eye=box(4,6,2,DARK,DARK);
-  eye.style.transform="translate3d("+x+"px,-54px,57px)";
-  catEl.appendChild(eye);
-});
-var nose=box(5,3,2,PINK,PINK);
-nose.style.transform="translate3d(0,-47px,57px)";
-catEl.appendChild(nose);
-var catTail=[];
-for(var ti=0;ti<3;ti++){
-  var seg=box(9,9,20,WHITE,SHADE);
-  catEl.appendChild(seg);catTail.push(seg);
-}
-var catLegs=[];
-[[-12,22],[12,22],[-12,-22],[12,-22]].forEach(function(pos,i){
-  var leg=document.createElement("div");leg.className="part";
-  leg.style.transform="translate3d("+pos[0]+"px,-22px,"+pos[1]+"px)";
-  var limb=box(10,30,10,WHITE,SHADE);
-  limb.style.transform="translateY(13px)";
-  leg.appendChild(limb);catEl.appendChild(leg);
-  catLegs.push({el:leg,x:pos[0],z:pos[1],phase:(i===0||i===3)?0:Math.PI,wasDown:false});
-});
-var cat={x:0.3,z:0.2,heading:0.6,speed:0.0038,phase:0,turn:0};
+/* ---------- walking cat (Quaternius CC0, via Poly Pizza) ---------- */
+var cat={x:0.3,z:0.2,heading:0.6,speed:0.0042,phase:0,turn:0,stepT:0,foot:1};
+window.__catState=function(){return cat;};
+window.__camState=function(){return {cam:CAM,tgt:TGT,fov:FOVT};};
 function updateCat(t){
-  // wander steering, stay in the sea area
-  cat.turn+=(Math.random()-0.5)*0.004;
-  cat.turn*=0.96;
-  var edge=Math.max(Math.abs(cat.x)/(PW*0.8),Math.abs(cat.z)/(PD*0.8));
+  cat.turn+=(Math.random()-0.5)*0.004;cat.turn*=0.96;
+  var edge=Math.max(Math.abs(cat.x)/(PW*0.82),Math.abs(cat.z)/(PD*0.82));
   if(edge>0.85){
     var toCenter=Math.atan2(-cat.x,-cat.z);
     var diff=((toCenter-cat.heading+Math.PI*3)%(Math.PI*2))-Math.PI;
@@ -505,33 +452,17 @@ function updateCat(t){
   cat.heading+=cat.turn;
   cat.x+=Math.sin(cat.heading)*cat.speed;
   cat.z+=Math.cos(cat.heading)*cat.speed;
-  cat.phase+=0.16;
-  var bobY=Math.abs(Math.sin(cat.phase))*2.2;
-  var proj=project([cat.x,heightAt(cat.x,cat.z)*0.14,cat.z]);
-  var sc=Math.max(0.55,Math.min(1.35,proj.scale*2.6));
-  var yawDeg=cat.heading*57.3-(az-0.588)*57.3;
-  catEl.style.transform=
-    "translate("+proj.x+"px,"+proj.y+"px) perspective(900px) "+
-    "rotateX("+(-50+(el-0.5)*30)+"deg) rotateY("+yawDeg+"deg) scale("+sc+")";
-  catBody.style.transform="translateY("+(-34-bobY)+"px) rotateX("+(Math.sin(cat.phase*2)*2)+"deg)";
-  catHead.style.transform="translate3d(0,"+(-52-bobY*1.2)+"px,42px) rotateX("+(Math.sin(cat.phase*2+1)*3)+"deg)";
-  catTail.forEach(function(seg,i){
-    var wag=Math.sin(t*2.4-i*0.9)*14;
-    seg.style.transform="translate3d("+(Math.sin(t*2.4-i*0.9)*4*(i+1))+"px,"+
-      (-46-i*9-bobY)+"px,"+(-36-i*13)+"px) rotateX("+(-38-i*16)+"deg) rotateY("+wag+"deg)";
-  });
-  catLegs.forEach(function(leg){
-    var swing=Math.sin(cat.phase+leg.phase);
-    leg.el.style.transform="translate3d("+leg.x+"px,"+(-22-bobY)+"px,"+leg.z+"px) rotateX("+(swing*34)+"deg)";
-    var down=swing<-0.92;
-    if(down&&!leg.wasDown){
-      var lx=leg.x/90,lz=(leg.z+swing*10)/90;
-      var wx=cat.x+lx*Math.cos(cat.heading)+lz*Math.sin(cat.heading);
-      var wz=cat.z-lx*Math.sin(cat.heading)+lz*Math.cos(cat.heading);
-      addDrop(wx,wz,0.075,-0.20);
-    }
-    leg.wasDown=down;
-  });
+  cat.phase+=0.16;cat.stepT+=1;
+  if(cat.stepT>=13){ // footfall ripple, alternating feet
+    cat.stepT=0;cat.foot*=-1;
+    var lx=0.09*cat.foot,lz=0.16;
+    var wx=cat.x+lx*Math.cos(cat.heading)+lz*Math.sin(cat.heading);
+    var wz=cat.z-lx*Math.sin(cat.heading)+lz*Math.cos(cat.heading);
+    addDrop(wx,wz,0.15,-0.55);
+    var bx=cat.x-lx*Math.cos(cat.heading)-lz*Math.sin(cat.heading);
+    var bz=cat.z+lx*Math.sin(cat.heading)-lz*Math.cos(cat.heading);
+    addDrop(bx,bz,0.13,-0.42);
+  }
 }
 /* ---------- main loop ---------- */
 resize();
@@ -741,6 +672,59 @@ requestAnimationFrame(frame);
   });
 })();
 })();
+</script>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from "three";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+const canvas=document.getElementById("cat3d");
+const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});
+renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));
+const scene=new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xffffff,0x3a7ca8,1.15));
+const sun=new THREE.DirectionalLight(0xffffff,1.6);
+sun.position.set(2,4,1.5);scene.add(sun);
+const camera=new THREE.PerspectiveCamera(64,1,0.05,60);
+let catObj=null,mixer=null;
+new GLTFLoader().load("/cat.glb",g=>{
+  catObj=g.scene;
+  const box=new THREE.Box3().setFromObject(catObj);
+  const size=box.getSize(new THREE.Vector3());
+  const scale=0.44/Math.max(size.x,size.z);
+  catObj.scale.setScalar(scale);
+  catObj.traverse(o=>{if(o.isMesh)o.frustumCulled=false;});
+  scene.add(catObj);
+  mixer=new THREE.AnimationMixer(catObj);
+  const walk=g.animations.find(a=>a.name.endsWith("|Walk"))||g.animations[0];
+  if(walk)mixer.clipAction(walk).play();
+});
+const clock=new THREE.Clock();
+function frame3d(){
+  requestAnimationFrame(frame3d);
+  const w=innerWidth,h=innerHeight;
+  if(canvas.width!==w*renderer.getPixelRatio()|0){
+    renderer.setSize(w,h,false);
+    camera.aspect=w/h;camera.updateProjectionMatrix();
+  }
+  const cs=window.__camState&&window.__camState();
+  if(cs){
+    camera.fov=2*Math.atan(cs.fov)*180/Math.PI;
+    camera.aspect=w/h;camera.updateProjectionMatrix();
+    camera.position.set(cs.cam[0],cs.cam[1],cs.cam[2]);
+    camera.lookAt(cs.tgt[0],cs.tgt[1],cs.tgt[2]);
+  }
+  const cat=window.__catState&&window.__catState();
+  if(catObj&&cat){
+    catObj.position.set(cat.x,0.01,cat.z);
+    catObj.rotation.y=cat.heading;
+  }
+  if(mixer)mixer.update(clock.getDelta());
+  renderer.render(scene,camera);
+}
+frame3d();
 </script>
 </body>
 </html>
