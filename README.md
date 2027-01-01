@@ -11,4 +11,4 @@
 更新（2027-01-01）: 本人指示で遊び寄りに変更。pages/_worker.js が水面シミュレーション（canvas、波・水しぶき・泡）に kubobeem.tech の文字が降ってきて浮くページを返す。kubobeem.me / kubobeem.tech / RSS リンク付き。タップで水しぶき＋文字追加、なぞると波。/icon.svg・/feed.xml は維持。デプロイは pages_direct_deploy.py kubobeem-com-redirect pages（blake3 は ~/workspace/tools/pylibs を PYTHONPATH に）。
 更新（2027-01-01 その2）: 本人指示でWebGLプール（heightfield水面シミュレーション＋屈折＋コースティクス、タップ/なぞりでかき回せる、雨粒波紋）に作り替え。落ちてくるのはkubobeem.techの記事タイトルカード（/feed.xmlから取得、タップで記事を開く）。RSSボタン削除。UIはLiquid Glass（ぼかしではなくSVG feDisplacementMapのbackdrop-filter屈折＋透明感）。注意: workerのテンプレートリテラル内では \n 等のエスケープが実文字化するのでJS文字列に書かない（join("\n")でJS全滅した）。
 更新（2027-01-01 その3）: プールは斜め視点の箱（角が手前、深さ1.3、奥行き1.28）。記事カードはDOM 3D変形で水面に寝かせ、着水で沈んで浮力で浮き上がり、ドラッグで沈めたり引っ張ったりでき、短いタップで記事を開く。Liquid Glassはヘッダーチップの質感が本人の合格ラインで、ボタン/カードもそれに統一（中心透明・縁だけ屈折displacement、乳白色ハイライトなし）。
-GitHub: https://github.com/kubobeem/kubobeem.com （private、2027-01-01作成・push済み）
+GitHub: https://github.com/kubobeem/kubobeem.com （public、2027-01-01作成・push済み）
