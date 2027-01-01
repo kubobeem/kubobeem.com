@@ -1,0 +1,560 @@
+const ICON = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 312 312'><rect width='312' height='312' fill='white'/> <path d='M191,277c11-13,73,.26,97-35c17-26,11-75,4-104c-7-27-21-56-44-73C191,23,82,45,49,108c-13,24-13,45-13,71c.35,34,13,64,42,84C107,283,138,267,166,280c-.33,.99-.66,2-1,3c-21,1-51,7-72-.25c-12-4-22-14-31-23c-25-24-35-52-36-86C25,78,107,24,198,37c28,4,54,18,72,40c31,37,55,137,19,176c-13,14-34,20-52,24c-15,3-32,10-46,.35Z'/> <path d='M220,133c-1-.66-3-1-4-2c.33-.99,.66-2,1-3c.66,.17,.66,.17,4,1c-.33,1-.66,3-1,4Z'/> <path d='M143,136c.33-1,.66-3,1-4c.99,0,2,0,3,0c0,1,0,3,0,4c-1,0-3,0-4,0Z'/> <path d='M163,196c6,8,11,60,30,48c10-6,6-60-3-66c-.14-.1-2-.6-2-.66c-.53-.1-.9-.11-1,.03c-8,2-25,18-31,3c-1-3-2-7-.59-10c5,.78,6,4,9,8c9-3,18-11,27-9c24,6,24,114-17,77c-8-7-20-42-11-51Z'/> <path d='M178,280c8,3,7,24,7,32c-2,0-4,0-6,0c-1-10-4-22-1-32Z'/> </svg>";
+export default {
+  async fetch(request) {
+    const url = new URL(request.url);
+    const host = url.hostname;
+    if (url.pathname === "/icon.svg" || url.pathname === "/favicon.svg") {
+      return new Response(ICON, {headers:{"content-type":"image/svg+xml","cache-control":"public, max-age=86400"}});
+    }
+    if (url.pathname === "/feed.xml" || url.pathname === "/rss.xml") {
+      const r = await fetch("https://kubobeem.tech/feed.xml");
+      return new Response(r.body, {status:r.status, headers:{"content-type":"application/rss+xml; charset=utf-8","cache-control":"public, max-age=3600"}});
+    }
+    const html = `<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>kubobeem.com - くぁーの余ってるドメイン</title>
+<meta name="description" content="くぁーの余ってるドメイン。水に kubobeem.tech が降ってくる。">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="日々のメモ" href="/feed.xml">
+<style>
+  html,body{margin:0;height:100%;overflow:hidden}
+  body{background:#e9e4d8;background-image:radial-gradient(rgba(30,80,110,.20) 1.6px,transparent 1.7px);background-size:26px 26px;color:#1a1a1a;
+       font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;
+       -webkit-user-select:none;user-select:none;touch-action:none}
+  canvas{position:fixed;inset:0;display:block}
+  #letters{pointer-events:none}
+  #cards{position:fixed;inset:0;z-index:2;pointer-events:none;perspective:900px}
+  .card{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;
+    max-width:min(340px,86vw);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    padding:9px 18px;border-radius:999px;font-size:14px;font-weight:700;color:#10222e;
+    background:rgba(255,255,255,.10);
+    border:1px solid rgba(255,255,255,.55);
+    box-shadow:inset 0 1.5px 1px rgba(255,255,255,.95),inset 0 -1.5px 2px rgba(255,255,255,.55),inset 1.5px 0 2px rgba(255,255,255,.5),inset -1.5px 0 2px rgba(255,255,255,.5),0 10px 18px rgba(8,50,90,.30);
+    -webkit-backdrop-filter:saturate(165%) brightness(1.02);backdrop-filter:saturate(165%) brightness(1.02);
+    will-change:transform,opacity}
+  header{position:fixed;top:12px;left:12px;display:flex;align-items:center;gap:10px;
+         padding:8px 16px 8px 8px;pointer-events:none;z-index:3;border-radius:999px;
+         background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.55);
+         box-shadow:inset 0 1.5px 1px rgba(255,255,255,.95),inset 0 -1.5px 2px rgba(255,255,255,.55),inset 1.5px 0 2px rgba(255,255,255,.5),inset -1.5px 0 2px rgba(255,255,255,.5),0 8px 24px rgba(20,60,100,.16);
+         -webkit-backdrop-filter:saturate(170%) brightness(1.06);backdrop-filter:saturate(170%) brightness(1.06)}
+  header img{width:40px;height:40px;border-radius:10px;border:2px solid #1a1a1a;background:#fff}
+  header .t{font-size:15px;font-weight:700;line-height:1.25}
+  header .s{font-size:11px;letter-spacing:.08em;opacity:.6}
+  nav{position:fixed;left:0;right:0;bottom:18px;display:flex;gap:10px;justify-content:center;
+      flex-wrap:wrap;padding:0 12px;z-index:3}
+  nav a{display:inline-block;padding:13px 28px;border:1px solid rgba(255,255,255,.7);border-radius:999px;
+    color:#10222e;background:rgba(255,255,255,.03);position:relative;overflow:hidden;text-decoration:none;font-size:16px;font-weight:700;
+    box-shadow:inset 0 1.5px 1px rgba(255,255,255,.98),inset 0 -1.5px 2px rgba(255,255,255,.6),inset 1.5px 0 2px rgba(255,255,255,.55),inset -1.5px 0 2px rgba(255,255,255,.55),0 10px 28px rgba(8,50,90,.28);
+    -webkit-backdrop-filter:saturate(180%) brightness(1.07);backdrop-filter:saturate(180%) brightness(1.07)}
+  nav a:hover{background:rgba(255,255,255,.24)}
+  nav a:active{transform:translateY(1px)}
+  nav a.rss{padding:13px 18px;font-size:13px;font-weight:600}
+  .hint{position:fixed;top:76px;left:0;right:0;text-align:center;font-size:12px;
+        letter-spacing:.12em;opacity:.5;pointer-events:none;z-index:3}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="lgdefs"></defs></svg>
+<canvas id="gl"></canvas>
+<canvas id="letters"></canvas>
+<div id="cards"></div>
+<header>
+  <img src="/icon.svg" alt="くぁー" width="40" height="40">
+  <div><div class="t">くぁーの余ってるドメイン</div><div class="s">kubobeem.com</div></div>
+</header>
+<div class="hint">なぞってかき回す　記事は沈めたり引っ張ったり　タップで開く</div>
+<nav>
+  <a href="https://kubobeem.me/">kubobeem.me</a>
+  <a href="https://kubobeem.tech/">kubobeem.tech</a>
+</nav>
+<script>
+(function(){
+"use strict";
+var reduced=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+/* ---------- camera (shared JS / GLSL) ---------- */
+var CAM=[2.35,2.1,3.15],TGT=[0,-0.38,0],FOVT=0.62; // tan(half fov)
+function norm(a){var l=Math.hypot(a[0],a[1],a[2]);return[a[0]/l,a[1]/l,a[2]/l];}
+function cross(a,b){return[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
+function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
+var FWD=norm([TGT[0]-CAM[0],TGT[1]-CAM[1],TGT[2]-CAM[2]]);
+var RIGHT=norm(cross(FWD,[0,1,0]));
+var UP=cross(RIGHT,FWD);
+var PW=1.45,PD=1.28,DEPTH=1.3; // pool half width/depth, floor depth
+var W=0,H=0,DPR=1;
+function project(p){
+  var d=[p[0]-CAM[0],p[1]-CAM[1],p[2]-CAM[2]];
+  var z=dot(d,FWD),x=dot(d,RIGHT),y=dot(d,UP),asp=W/H;
+  return {x:(x/(z*FOVT*asp)*0.5+0.5)*W, y:(0.5-y/(z*FOVT))*H, scale:1/z};
+}
+function rayToWater(sx,sy){
+  var asp=W/H,nx=(sx/W*2-1)*FOVT*asp,ny=(1-sy/H*2)*FOVT;
+  var dir=norm([FWD[0]+RIGHT[0]*nx+UP[0]*ny,
+                FWD[1]+RIGHT[1]*nx+UP[1]*ny,
+                FWD[2]+RIGHT[2]*nx+UP[2]*ny]);
+  if(dir[1]>=-0.001)return null;
+  var t=-CAM[1]/dir[1];
+  var x=CAM[0]+dir[0]*t,z=CAM[2]+dir[2]*t;
+  if(x<-PW||x>PW||z<-PD||z>PD)return null;
+  return {x:x,z:z};
+}
+/* ---------- heightfield simulation ---------- */
+var NX=168,NZ=148;
+var h=new Float32Array(NX*NZ),v=new Float32Array(NX*NZ);
+function idx(x,z){return z*NX+x;}
+function addDrop(px,pz,radius,strength){
+  var cx=(px/PW*0.5+0.5)*(NX-1),cz=(pz/PD*0.5+0.5)*(NZ-1);
+  var r=Math.max(2,radius*NX/(2*PW));
+  var x0=Math.max(1,Math.floor(cx-r)),x1=Math.min(NX-2,Math.ceil(cx+r));
+  var z0=Math.max(1,Math.floor(cz-r)),z1=Math.min(NZ-2,Math.ceil(cz+r));
+  for(var z=z0;z<=z1;z++)for(var x=x0;x<=x1;x++){
+    var d=Math.hypot(x-cx,z-cz)/r;
+    if(d<1)v[idx(x,z)]+=strength*Math.cos(d*Math.PI*0.5);
+  }
+}
+function stepSim(){
+  for(var z=1;z<NZ-1;z++){
+    var row=z*NX;
+    for(var x=1;x<NX-1;x++){
+      var i=row+x;
+      var avg=(h[i-1]+h[i+1]+h[i-NX]+h[i+NX])*0.25;
+      v[i]+=(avg-h[i])*0.42-h[i]*0.004;
+      v[i]*=0.986;
+    }
+  }
+  for(var i=0;i<h.length;i++){h[i]+=v[i];if(h[i]>0.6)h[i]=0.6;if(h[i]<-0.6)h[i]=-0.6;}
+}
+function heightAt(px,pz){
+  var x=Math.max(0,Math.min(NX-1,Math.round((px/PW*0.5+0.5)*(NX-1))));
+  var z=Math.max(0,Math.min(NZ-1,Math.round((pz/PD*0.5+0.5)*(NZ-1))));
+  return h[idx(x,z)];
+}
+/* ---------- WebGL ---------- */
+var cv=document.getElementById("gl");
+var gl=cv.getContext("webgl",{antialias:true})||cv.getContext("experimental-webgl");
+var lc=document.getElementById("letters"),lctx=lc.getContext("2d");
+function resize(){
+  DPR=Math.min(window.devicePixelRatio||1,2);
+  W=window.innerWidth;H=window.innerHeight;
+  var asp=W/H,k=asp<1?Math.min(1.55,Math.max(1,0.70/asp)):1.08;
+  CAM=[2.35*k,2.1*k,3.15*k];
+  FWD=norm([TGT[0]-CAM[0],TGT[1]-CAM[1],TGT[2]-CAM[2]]);
+  RIGHT=norm(cross(FWD,[0,1,0]));UP=cross(RIGHT,FWD);
+  [cv,lc].forEach(function(c){
+    c.width=W*DPR;c.height=H*DPR;
+    c.style.width=W+"px";c.style.height=H+"px";
+  });
+  if(gl)gl.viewport(0,0,cv.width,cv.height);
+  lctx.setTransform(DPR,0,0,DPR,0,0);
+}
+window.addEventListener("resize",resize);
+
+var VS="attribute vec2 p;varying vec2 uv;void main(){uv=p;gl_Position=vec4(p,0.,1.);}";
+var FS=[
+"precision highp float;",
+"varying vec2 uv;",
+"uniform sampler2D tex;",
+"uniform float aspect,time;",
+"uniform vec3 cam,fwd,right,upv;",
+"const float PW=1.45,PD=1.28,DEPTH=1.3,FOVT=0.62;",
+"float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}",
+"vec3 tileColor(vec2 p,vec3 base){",
+"  vec2 g=abs(fract(p/0.145)-0.5);",
+"  float grout=smoothstep(0.46,0.5,max(g.x,g.y));",
+"  float vary=0.92+0.13*hash(floor(p/0.145));",
+"  return mix(base*vary,base*0.45,grout);",
+"}",
+"vec4 sampleH(vec2 pool){", // pool coords -> texture
+"  vec2 t=vec2(pool.x/PW*0.5+0.5,pool.y/PD*0.5+0.5);",
+"  return texture2D(tex,t);",
+"}",
+"float caustic(vec2 pool){",
+"  float e=0.035;",
+"  float c=sampleH(pool).b;",
+"  float lap=sampleH(pool+vec2(e,0.)).b+sampleH(pool-vec2(e,0.)).b",
+"           +sampleH(pool+vec2(0.,e)).b+sampleH(pool-vec2(0.,e)).b-4.0*c;",
+"  float k=clamp(0.55-lap*2.6,0.0,1.6);",
+"  return pow(k,3.0);",
+"}",
+"void main(){",
+"  vec2 ndc=uv;",
+"  vec3 dir=normalize(fwd+right*ndc.x*FOVT*aspect+upv*ndc.y*FOVT);",
+"  vec3 bg=mix(vec3(0.86,0.83,0.77),vec3(0.95,0.93,0.88),clamp(ndc.y*0.5+0.5,0.,1.));",
+"  vec2 dp=vec2(ndc.x*aspect,ndc.y)*11.0;",
+"  float dotg=smoothstep(0.10,0.06,length(fract(dp)-0.5));",
+"  bg=mix(bg,vec3(0.55,0.68,0.74),dotg*0.55);",
+"  vec3 col=bg;",
+"  float bestT=1e9;vec3 solid=bg;bool hitSolid=false;",
+"  // floor",
+"  if(dir.y<-0.001){",
+"    float t=(-DEPTH-cam.y)/dir.y;",
+"    vec3 p=cam+dir*t;",
+"    if(t>0.&&abs(p.x)<=PW&&abs(p.z)<=PD){",
+"      bestT=t;hitSolid=true;",
+"      vec3 tc=tileColor(p.xz,vec3(0.16,0.55,0.68));",
+"      float ca=caustic(p.xz);",
+"      solid=tc*(0.75+ca*0.9)+vec3(0.5,0.85,0.95)*ca*0.35;",
+"    }",
+"  }",
+"  // walls x=+-PW, z=+-PD",
+"  for(int s=0;s<4;s++){",
+"    float t=-1.;vec3 p;vec2 tp;vec3 base=vec3(0.13,0.48,0.62);",
+"    if(s==0&&abs(dir.x)>0.001){t=(PW-cam.x)/dir.x;p=cam+dir*t;tp=vec2(p.z,p.y);}",
+"    if(s==1&&abs(dir.x)>0.001){t=(-PW-cam.x)/dir.x;p=cam+dir*t;tp=vec2(p.z,p.y);}",
+"    if(s==2&&abs(dir.z)>0.001){t=(PD-cam.z)/dir.z;p=cam+dir*t;tp=vec2(p.x,p.y);}",
+"    if(s==3&&abs(dir.z)>0.001){t=(-PD-cam.z)/dir.z;p=cam+dir*t;tp=vec2(p.x,p.y);}",
+"    if(t>0.&&t<bestT&&p.y<=-0.001&&p.y>=-DEPTH&&abs(p.x)<=PW+0.001&&abs(p.z)<=PD+0.001){",
+"      bestT=t;hitSolid=true;",
+"      float shade=s==2?0.82:(s==3?0.95:0.9);",
+"      vec3 tc=tileColor(tp,base*shade);",
+"      float ca=(s==2)?0.0:caustic(clamp(p.xz,vec2(-PW,-PD),vec2(PW,PD)));",
+"      solid=tc*(0.8+ca*0.7);",
+"      // waterline glow on walls",
+"      solid+=vec3(0.4,0.75,0.85)*smoothstep(-0.16,0.0,p.y)*0.25;",
+"    }",
+"  }",
+"  if(hitSolid)col=solid;",
+"  // water surface",
+"  if(dir.y<-0.001){",
+"    float t=-cam.y/dir.y;",
+"    vec3 p=cam+dir*t;",
+"    if(t>0.&&t<bestT&&abs(p.x)<=PW&&abs(p.z)<=PD){",
+"      vec4 s=sampleH(p.xz);",
+"      vec2 nxy=s.rg*2.0-1.0;", // slope
+"      vec3 n=normalize(vec3(-nxy.x*1.35,1.0,-nxy.y*1.35));",
+"      vec3 view=normalize(cam-p);",
+"      float fres=pow(1.0-max(dot(view,n),0.0),3.0);",
+"      fres=mix(0.04,1.0,fres);",
+"      // refraction: look at floor through displaced point",
+"      vec2 fp=p.xz+n.xz*0.42;",
+"      fp=clamp(fp,vec2(-PW,-PD),vec2(PW,PD));",
+"      vec3 floorCol=tileColor(fp,vec3(0.16,0.55,0.68));",
+"      float ca=caustic(fp);",
+"      floorCol=floorCol*(0.8+ca*1.0)+vec3(0.55,0.9,1.0)*ca*0.4;",
+"      vec3 waterTint=vec3(0.05,0.42,0.58);",
+"      vec3 refr=mix(floorCol,waterTint,0.38);",
+"      vec3 sky=mix(vec3(0.75,0.88,0.95),vec3(0.98,0.99,1.0),clamp(n.y,0.,1.));",
+"      vec3 sunDir=normalize(vec3(-0.45,0.8,0.35));",
+"      vec3 hv=normalize(view+sunDir);",
+"      float spec=pow(max(dot(n,hv),0.0),240.0)*1.4;",
+"      float spec2=pow(max(dot(n,hv),0.0),36.0)*0.18;",
+"      col=mix(refr,sky,fres*0.75)+vec3(1.0,0.98,0.92)*(spec+spec2);",
+"      // bright rim near pool edge",
+"      float edge=min(PW-abs(p.x),PD-abs(p.z));",
+"      col+=vec3(0.6,0.9,1.0)*smoothstep(0.05,0.0,edge)*0.35;",
+"    }",
+"  }",
+"  // gentle vignette",
+"  col*=1.0-0.10*pow(length(ndc*vec2(0.75,1.0)),2.0);",
+"  gl_FragColor=vec4(col,1.0);",
+"}"
+].join(String.fromCharCode(10));
+
+var tex=null,prog=null,uni={};
+if(gl){
+  function shader(type,src){
+    var sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);
+    if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))console.log(gl.getShaderInfoLog(sh));
+    return sh;
+  }
+  prog=gl.createProgram();
+  gl.attachShader(prog,shader(gl.VERTEX_SHADER,VS));
+  gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,FS));
+  gl.linkProgram(prog);gl.useProgram(prog);
+  var buf=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  var loc=gl.getAttribLocation(prog,"p");
+  gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+  ["tex","aspect","time","cam","fwd","right","upv"].forEach(function(n){
+    uni[n]=gl.getUniformLocation(prog,n);
+  });
+  tex=gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+}
+var texData=new Uint8Array(NX*NZ*4);
+function uploadTex(){
+  for(var z=0;z<NZ;z++)for(var x=0;x<NX;x++){
+    var i=idx(x,z),o=i*4;
+    var hx=h[idx(Math.min(NX-1,x+1),z)]-h[idx(Math.max(0,x-1),z)];
+    var hz=h[idx(x,Math.min(NZ-1,z+1))]-h[idx(x,Math.max(0,z-1))];
+    texData[o]=Math.max(0,Math.min(255,(hx*2.2+0.5)*255));
+    texData[o+1]=Math.max(0,Math.min(255,(hz*2.2+0.5)*255));
+    texData[o+2]=Math.max(0,Math.min(255,(h[i]*1.6+0.5)*255));
+    texData[o+3]=255;
+  }
+  gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,NX,NZ,0,gl.RGBA,gl.UNSIGNED_BYTE,texData);
+}
+/* ---------- falling articles (kubobeem.tech RSS) ---------- */
+var articles=[],cards=[],cardSeq=0;
+function spawnCard(px,pz){
+  if(!articles.length)return;
+  var a=articles[cardSeq%articles.length];cardSeq++;
+  var el=document.createElement("div");
+  el.className="card";el.textContent=a.title;el.title=a.title;
+  el.addEventListener("pointerdown",function(ev){
+    ev.stopPropagation();
+    var card=cards.find(function(c){return c.el===el;});
+    if(!card)return;
+    card.grabbed=true;card.grabMoved=0;card.grabT=Date.now();
+    card.grabX=ev.clientX;card.grabY=ev.clientY;
+    el.setPointerCapture(ev.pointerId);
+  });
+  el.addEventListener("pointermove",function(ev){
+    var card=cards.find(function(c){return c.el===el;});
+    if(!card||!card.grabbed)return;
+    card.grabMoved+=Math.abs(ev.movementX||0)+Math.abs(ev.movementY||0);
+    var pool=rayToWater(ev.clientX,ev.clientY);
+    if(pool){
+      card.px=Math.max(-PW*0.85,Math.min(PW*0.85,pool.x));
+      card.pz=Math.max(-PD*0.8,Math.min(PD*0.88,pool.z));
+      if(card.state===1&&Math.random()<0.6)addDrop(card.px,card.pz,0.09,-0.16);
+    }
+  });
+  function release(ev){
+    var card=cards.find(function(c){return c.el===el;});
+    if(!card||!card.grabbed)return;
+    card.grabbed=false;
+    if(card.grabMoved<8&&Date.now()-card.grabT<350){
+      window.open(a.link,"_blank");
+    }else if(card.state===1){
+      addDrop(card.px,card.pz,0.15,0.35); // pop back up splash
+      card.svy=-3.5;
+    }
+  }
+  el.addEventListener("pointerup",release);
+  el.addEventListener("pointercancel",release);
+  document.getElementById("cards").appendChild(el);
+  if(window.__lgApply)window.__lgApply(el);
+  cards.push({title:a.title,link:a.link,el:el,px:px,pz:pz,y:-60,vy:0,state:0,age:0,alpha:1,
+    rot:(Math.random()-0.5)*0.16,vr:(Math.random()-0.5)*0.006,
+    spin:Math.random()*360,phase:Math.random()*6.28,sink:0,svy:0,grabbed:false,sx:0,sy:0,w:0,h:0});
+  while(cards.length>4){var old=cards.shift();old.el.remove();}
+}
+function dropArticles(n){
+  for(var i=0;i<n;i++){
+    (function(i){
+      setTimeout(function(){
+        var px=0,pz=0,tries=0;
+        do{
+          px=(Math.random()*2-1)*PW*0.66;pz=-0.45+Math.random()*1.05;tries++;
+        }while(tries<12&&cards.some(function(c){return Math.hypot(c.px-px,c.pz-pz)<0.85;}));
+        spawnCard(px,pz);
+      },i*900);
+    })(i);
+  }
+}
+fetch("/feed.xml").then(function(r){return r.text();}).then(function(txt){
+  var doc=new DOMParser().parseFromString(txt,"text/xml");
+  var items=doc.querySelectorAll("item");
+  items.forEach(function(it){
+    var t=it.querySelector("title"),l=it.querySelector("link");
+    if(t&&l)articles.push({title:t.textContent.trim(),link:l.textContent.trim()});
+  });
+  // shuffle a bit so it is not always newest-first
+  articles.sort(function(){return Math.random()-0.5;});
+  dropArticles(2);
+}).catch(function(){
+  articles=[{title:"kubobeem.tech",link:"https://kubobeem.tech/"}];
+  dropArticles(2);
+});
+/* ---------- interaction ---------- */
+var down=false,lastPool=null,moved=0;
+function pointerPool(e){
+  return rayToWater(e.clientX,e.clientY);
+}
+cv.addEventListener("pointerdown",function(e){
+  down=true;moved=0;
+  var p=pointerPool(e);lastPool=p;
+  if(p){
+    addDrop(p.x,p.z,0.16,-0.55);
+    spawnCard(p.x,p.z);
+  }
+});
+window.addEventListener("pointerup",function(){down=false;lastPool=null;});
+cv.addEventListener("pointermove",function(e){
+  var p=pointerPool(e);
+  if(p&&lastPool){
+    var d=Math.hypot(p.x-lastPool.x,p.z-lastPool.z);
+    if(d>0.02){
+      addDrop(p.x,p.z,0.11,down?-0.34:-0.16);
+      moved+=d;lastPool=p;
+    }
+  }else if(p&&!down){
+    addDrop(p.x,p.z,0.09,-0.07);lastPool=p;
+  }
+});
+/* ---------- main loop ---------- */
+resize();
+for(var k=0;k<14;k++)addDrop((Math.random()*2-1)*PW*0.8,(Math.random()*2-1)*PD*0.8,0.12,-0.3);
+if(!reduced)setInterval(function(){dropArticles(1);},8000);
+if(!reduced)setInterval(function(){
+  var fl=cards.filter(function(c){return c.state===1;});
+  if(fl.length){var c=fl[Math.floor(Math.random()*fl.length)];
+    addDrop(c.px,c.pz,0.07,-0.10);}
+},900);
+var t=0;
+function frame(){
+  t+=0.016;
+  if(!reduced){stepSim();stepSim();}
+  if(gl){
+    uploadTex();
+    gl.uniform1i(uni.tex,0);
+    gl.uniform1f(uni.aspect,W/H);
+    gl.uniform1f(uni.time,t);
+    gl.uniform3fv(uni.cam,CAM);
+    gl.uniform3fv(uni.fwd,FWD);
+    gl.uniform3fv(uni.right,RIGHT);
+    gl.uniform3fv(uni.upv,UP);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+  }
+  // article cards: DOM elements lying on the water in 3D
+  for(var li=cards.length-1;li>=0;li--){
+    var L=cards[li];L.age++;
+    var surf=project([L.px,heightAt(L.px,L.pz)*0.14,L.pz]);
+    var sc=Math.max(0.72,Math.min(1.22,surf.scale*2.3));
+    if(L.state===0){
+      L.vy+=0.85;L.y+=L.vy;L.spin+=7;
+      if(L.y>=surf.y-6){
+        L.state=1;L.y=surf.y;L.sink=0;L.svy=7.5;
+        addDrop(L.px,L.pz,0.17,-0.65);
+      }
+    }else{
+      for(var oi=0;oi<cards.length;oi++){
+        var O=cards[oi];if(O===L||O.state!==1)continue;
+        var dx=L.px-O.px,dz=L.pz-O.pz,d=Math.hypot(dx,dz);
+        if(d>0.001&&d<0.8){L.px+=dx/d*0.0016;L.pz+=dz/d*0.0016;}
+      }
+      L.px=Math.max(-PW*0.8,Math.min(PW*0.8,L.px));
+      L.pz=Math.max(-PD*0.75,Math.min(PD*0.85,L.pz));
+      L.px+=Math.sin(t*0.45+L.phase)*0.0007;
+      L.pz+=Math.cos(t*0.38+L.phase)*0.0005;
+      surf=project([L.px,heightAt(L.px,L.pz)*0.14,L.pz]);
+      if(L.grabbed){
+        L.svy+=(30-L.sink)*0.14;L.svy*=0.72;
+      }else{
+        L.svy+=(-L.sink)*0.055;L.svy*=0.94; // buoyancy spring, underdamped
+      }
+      L.sink+=L.svy;
+      if(L.sink>44){L.sink=44;L.svy*=-0.3;}
+      if(Math.abs(L.svy)>2.6&&Math.random()<0.5)
+        addDrop(L.px,L.pz,0.08,L.svy>0?-0.14:0.12);
+      L.y=surf.y+L.sink+Math.sin(t*1.7+L.phase)*1.6;
+      L.spin+= (Math.round(L.spin/360)*360-L.spin)*0.08;
+      if(L.age>60*22)L.alpha-=0.008;
+    }
+    if(L.alpha<=0){L.el.remove();cards.splice(li,1);continue;}
+    var tilt=L.state===1?38+Math.max(-14,Math.min(14,L.svy*1.6)):Math.sin(L.spin*Math.PI/180)*62;
+    var yaw=L.state===1?-15+Math.sin(t*0.8+L.phase)*3:Math.cos(L.spin*Math.PI/180)*18;
+    L.el.style.opacity=Math.max(0,L.alpha);
+    L.el.style.transform=
+      "translate("+surf.x+"px,"+L.y+"px) translate(-50%,-50%) "+
+      "perspective(800px) rotateX("+tilt+"deg) rotateZ("+yaw+"deg) scale("+sc+")";
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ---------- Liquid Glass: edge refraction displacement maps ---------- */
+(function(){
+  var defs=document.getElementById("lgdefs");
+  var NS="http://www.w3.org/2000/svg";
+  function sdf(x,y,w,h,r){
+    var qx=Math.abs(x-w/2)-(w/2-r),qy=Math.abs(y-h/2)-(h/2-r);
+    var ax=Math.max(qx,0),ay=Math.max(qy,0);
+    return Math.hypot(ax,ay)+Math.min(Math.max(qx,qy),0)-r;
+  }
+  function makeMap(w,h,r){
+    var scale=0.5,mw=Math.max(2,Math.round(w*scale)),mh=Math.max(2,Math.round(h*scale));
+    var c=document.createElement("canvas");c.width=mw;c.height=mh;
+    var g=c.getContext("2d"),img=g.createImageData(mw,mh);
+    var zone=Math.min(12,h*0.26);
+    for(var y=0;y<mh;y++)for(var x=0;x<mw;x++){
+      var px=(x+0.5)/scale,py=(y+0.5)/scale;
+      var d=-sdf(px,py,w,h,r); // distance inside from edge
+      var e=1.5;
+      var gx=sdf(px+e,py,w,h,r)-sdf(px-e,py,w,h,r);
+      var gy=sdf(px,py+e,w,h,r)-sdf(px,py-e,w,h,r);
+      var gl=Math.hypot(gx,gy)||1;gx/=gl;gy/=gl; // outward normal
+      var m=d<zone?Math.pow(1-d/zone,2.1):0;
+      var o=(y*mw+x)*4;
+      img.data[o]=Math.max(0,Math.min(255,128+gx*m*127));
+      img.data[o+1]=Math.max(0,Math.min(255,128+gy*m*127));
+      img.data[o+2]=128;img.data[o+3]=255;
+    }
+    g.putImageData(img,0,0);
+    return c.toDataURL();
+  }
+  function apply(){
+    defs.innerHTML="";
+    var els=document.querySelectorAll("header,nav a");
+    els.forEach(function(el,i){
+      var rct=el.getBoundingClientRect();
+      var w=Math.round(rct.width),h=Math.round(rct.height);
+      if(w<4||h<4)return;
+      var id="lg"+i;
+      var f=document.createElementNS(NS,"filter");
+      f.setAttribute("id",id);
+      f.setAttribute("x","-8%");f.setAttribute("y","-25%");
+      f.setAttribute("width","116%");f.setAttribute("height","150%");
+      f.setAttribute("color-interpolation-filters","sRGB");
+      var fe=document.createElementNS(NS,"feImage");
+      fe.setAttribute("href",makeMap(w,h,h/2));
+      fe.setAttribute("x","0");fe.setAttribute("y","0");
+      fe.setAttribute("width",w);fe.setAttribute("height",h);
+      fe.setAttribute("preserveAspectRatio","none");
+      fe.setAttribute("result","map");
+      var disp=document.createElementNS(NS,"feDisplacementMap");
+      disp.setAttribute("in","SourceGraphic");disp.setAttribute("in2","map");
+      disp.setAttribute("scale","38");
+      disp.setAttribute("xChannelSelector","R");disp.setAttribute("yChannelSelector","G");
+      f.appendChild(fe);f.appendChild(disp);defs.appendChild(f);
+      var bf="url(#"+id+") saturate(165%) brightness(1.02)";
+      el.style.backdropFilter=bf;
+      el.style.webkitBackdropFilter=bf;
+    });
+  }
+  apply();
+  window.__lgApply=function(el){
+    var rct=el.getBoundingClientRect();
+    var w=Math.round(rct.width),h=Math.round(rct.height);
+    if(w<4||h<4)return;
+    var id="lgc"+Math.random().toString(36).slice(2,8);
+    var f=document.createElementNS(NS,"filter");
+    f.setAttribute("id",id);
+    f.setAttribute("x","-8%");f.setAttribute("y","-25%");
+    f.setAttribute("width","116%");f.setAttribute("height","150%");
+    f.setAttribute("color-interpolation-filters","sRGB");
+    var fe=document.createElementNS(NS,"feImage");
+    fe.setAttribute("href",makeMap(w,h,h/2));
+    fe.setAttribute("x","0");fe.setAttribute("y","0");
+    fe.setAttribute("width",w);fe.setAttribute("height",h);
+    fe.setAttribute("preserveAspectRatio","none");fe.setAttribute("result","map");
+    var disp=document.createElementNS(NS,"feDisplacementMap");
+    disp.setAttribute("in","SourceGraphic");disp.setAttribute("in2","map");
+    disp.setAttribute("scale","38");
+    disp.setAttribute("xChannelSelector","R");disp.setAttribute("yChannelSelector","G");
+    f.appendChild(fe);f.appendChild(disp);defs.appendChild(f);
+    var bf="url(#"+id+") saturate(165%) brightness(1.02)";
+    el.style.backdropFilter=bf;el.style.webkitBackdropFilter=bf;
+  };
+  var rt=null;
+  window.addEventListener("resize",function(){
+    clearTimeout(rt);rt=setTimeout(apply,180);
+  });
+})();
+})();
+</script>
+</body>
+</html>
+`;
+    return new Response(html, {status:200, headers:{"content-type":"text/html; charset=utf-8","cache-control":"public, max-age=0, must-revalidate"}});
+  },
+};

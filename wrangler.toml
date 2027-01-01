@@ -1,0 +1,7 @@
+name = "kubobeem-com-redirect"
+main = "src/index.js"
+compatibility_date = "2026-12-24"
+routes = [
+  { pattern = "kubobeem.com/*", zone_name = "kubobeem.com" },
+  { pattern = "www.kubobeem.com/*", zone_name = "kubobeem.com" },
+]
