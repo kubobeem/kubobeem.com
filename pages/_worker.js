@@ -346,7 +346,7 @@ function spawnCard(px,pz){
     rot:(Math.random()-0.5)*0.16,vr:(Math.random()-0.5)*0.006,
     spin:Math.random()*360,phase:Math.random()*6.28,sink:0,svy:0,grabbed:false,sx:0,sy:0,w:0,h:0,
     py:1.7,vy:0,vx:0,vz:0,tiltA:0,tiltV:0,yawA:0,yawV:0,
-    density:0.45+((a.title.split("").reduce(function(acc,c){return acc+c.charCodeAt(0)*7;},0)%100)/100)*0.82});
+    density:0.62+((a.title.split("").reduce(function(acc,c){return acc+c.charCodeAt(0)*7;},0)%100)/100)*0.78});
   
 }
 function dropArticles(n){
@@ -461,7 +461,7 @@ function frame(){
   // article blocks: real buoyancy physics, density varies per article
   for(var li=cards.length-1;li>=0;li--){
     var L=cards[li];L.age++;
-    var halfH=0.10;
+    var halfH=0.16;
     var surfH=heightAt(L.px,L.pz)*0.14;
     if(L.state===0){ // falling through air
       L.vy-=0.028;L.py+=L.vy;L.spin+=6;
