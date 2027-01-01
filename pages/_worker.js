@@ -912,7 +912,7 @@ function frame3d(){
 
     const BT=window.__boat;
     if(BT){
-      BT.a+=0.0016;BT.t+=1;
+      BT.a+=0.0042;BT.t+=1;
       const bx=Math.sin(BT.a)*1.05,bz=-0.55+Math.cos(BT.a)*0.62;
       BT.g.position.set(bx,0.01+Math.sin(now*2.2)*0.012,bz);
       BT.g.rotation.y=BT.a+Math.PI;
