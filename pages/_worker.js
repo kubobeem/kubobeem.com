@@ -6,7 +6,7 @@ export default {
     if (url.pathname === "/icon.svg" || url.pathname === "/favicon.svg") {
       return new Response(ICON, {headers:{"content-type":"image/svg+xml","cache-control":"public, max-age=86400"}});
     }
-    if (url.pathname === "/cat.glb" && env && env.ASSETS) {
+    if ((url.pathname === "/cat.glb"||url.pathname==="/three.module.js"||url.pathname==="/GLTFLoader.js"||url.pathname==="/utils/BufferGeometryUtils.js") && env && env.ASSETS) {
       return env.ASSETS.fetch(request);
     }
     if (url.pathname === "/feed.xml" || url.pathname === "/rss.xml") {
@@ -458,10 +458,10 @@ function updateCat(t){
     var lx=0.09*cat.foot,lz=0.16;
     var wx=cat.x+lx*Math.cos(cat.heading)+lz*Math.sin(cat.heading);
     var wz=cat.z-lx*Math.sin(cat.heading)+lz*Math.cos(cat.heading);
-    addDrop(wx,wz,0.15,-0.55);
+    addDrop(wx,wz,0.12,-0.30);
     var bx=cat.x-lx*Math.cos(cat.heading)-lz*Math.sin(cat.heading);
     var bz=cat.z+lx*Math.sin(cat.heading)-lz*Math.cos(cat.heading);
-    addDrop(bx,bz,0.13,-0.42);
+    addDrop(bx,bz,0.11,-0.24);
   }
 }
 /* ---------- main loop ---------- */
@@ -675,7 +675,7 @@ requestAnimationFrame(frame);
 </script>
 
 <script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+{"imports":{"three":"/three.module.js","three/addons/loaders/GLTFLoader.js":"/GLTFLoader.js"}}
 </script>
 <script type="module">
 import * as THREE from "three";
@@ -718,7 +718,7 @@ function frame3d(){
   }
   const cat=window.__catState&&window.__catState();
   if(catObj&&cat){
-    catObj.position.set(cat.x,0.01,cat.z);
+    catObj.position.set(cat.x,0.10,cat.z);
     catObj.rotation.y=cat.heading;
   }
   if(mixer)mixer.update(clock.getDelta());
