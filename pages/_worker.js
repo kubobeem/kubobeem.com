@@ -864,7 +864,7 @@ new GLTFLoader().load("/ship1.glb",g=>{
   const size=box.getSize(new THREE.Vector3());
   const sc=0.95/Math.max(size.x,size.z);
   m.scale.setScalar(sc);
-  m.position.y=-box.min.y*sc+0.10;
+  m.position.set(-(box.min.x+box.max.x)/2*sc,-box.min.y*sc+0.10,-(box.min.z+box.max.z)/2*sc);
   boat.add(m);
 });
 window.__animals={fishes,birds};
