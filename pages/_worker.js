@@ -826,13 +826,13 @@ for(let i=0;i<7;i++){
   const wr=new THREE.Mesh(wgeo,birdMat);wr.position.x=0.09;
   const pl=new THREE.Group(),pr=new THREE.Group();
   pl.add(wl);pr.add(wr);b.add(pl);b.add(pr);scene.add(b);
-  birds.push({g:b,pl,pr,ph:Math.random()*6.28,r:1.4+Math.random()*0.9,h:0.55+Math.random()*0.45,sp:0.05+Math.random()*0.04});
+  birds.push({g:b,pl,pr,ph:Math.random()*6.28,r:2.6+Math.random()*1.2,h:1.1+Math.random()*0.6,sp:0.05+Math.random()*0.04});
 }
 const SPN=600,spPos=new Float32Array(SPN*3),spVel=new Float32Array(SPN*3),spLife=new Float32Array(SPN);
 for(let i=0;i<SPN;i++)spPos[i*3+1]=-10;
 const spGeo=new THREE.BufferGeometry();
 spGeo.setAttribute("position",new THREE.BufferAttribute(spPos,3));
-const splash=new THREE.Points(spGeo,new THREE.PointsMaterial({color:0xeaf6ff,size:0.022,transparent:true,opacity:0.9}));
+const splash=new THREE.Points(spGeo,new THREE.PointsMaterial({color:0xeaf6ff,size:0.016,transparent:true,opacity:0.85,map:(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');const g=x.createRadialGradient(32,32,2,32,32,30);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);})(),depthWrite:false}));
 splash.frustumCulled=false;scene.add(splash);
 let spHead=0;
 window.__splash=function(x,z,n,power){
