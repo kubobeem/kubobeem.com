@@ -441,14 +441,14 @@ cv.addEventListener("pointermove",function(e){
 });
 
 /* ---------- walking cat (Quaternius CC0, via Poly Pizza) ---------- */
-var cat={x:0.2,z:-0.2,heading:0.6,speed:0.0042,phase:0,turn:0,stepT:0,foot:1};
+var cat={x:0.2,z:-0.5,heading:0.6,speed:0.0042,phase:0,turn:0,stepT:0,foot:1};
 window.__catState=function(){return cat;};
 window.__camState=function(){return {cam:CAM,tgt:TGT,fov:FOVT};};
 function updateCat(t){
   cat.turn+=(Math.random()-0.5)*0.004;cat.turn*=0.96;
-  var edge=Math.max(Math.abs(cat.x)/0.95,Math.abs(cat.z+0.3)/0.75);
+  var edge=Math.max(Math.abs(cat.x)/0.95,Math.abs(cat.z+0.55)/0.65);
   if(edge>0.85){
-    var toCenter=Math.atan2(-cat.x,-0.3-cat.z);
+    var toCenter=Math.atan2(-cat.x,-0.55-cat.z);
     var diff=((toCenter-cat.heading+Math.PI*3)%(Math.PI*2))-Math.PI;
     cat.heading+=diff*0.03;
   }
@@ -456,22 +456,22 @@ function updateCat(t){
   cat.x+=Math.sin(cat.heading)*cat.speed;
   cat.z+=Math.cos(cat.heading)*cat.speed;
   cat.x=Math.max(-1.05,Math.min(1.05,cat.x));
-  cat.z=Math.max(-1.15,Math.min(0.4,cat.z));
+  cat.z=Math.max(-1.3,Math.min(0.05,cat.z));
   cat.phase+=0.16;cat.stepT+=1;
   if(cat.stepT>=13){ // footfall ripple, alternating feet
     cat.stepT=0;cat.foot*=-1;
     var lx=0.09*cat.foot,lz=0.16;
     var wx=cat.x+lx*Math.cos(cat.heading)+lz*Math.sin(cat.heading);
     var wz=cat.z-lx*Math.sin(cat.heading)+lz*Math.cos(cat.heading);
-    addDrop(wx,wz,0.12,-0.30);
+    addDrop(wx,wz,0.13,-0.48);
     var bx=cat.x-lx*Math.cos(cat.heading)-lz*Math.sin(cat.heading);
     var bz=cat.z+lx*Math.sin(cat.heading)-lz*Math.cos(cat.heading);
-    addDrop(bx,bz,0.11,-0.24);
+    addDrop(bx,bz,0.12,-0.38);
   }
 }
 /* ---------- main loop ---------- */
 resize();
-for(var k=0;k<14;k++)addDrop((Math.random()*2-1)*PW*0.8,(Math.random()*2-1)*PD*0.8,0.12,-0.3);
+for(var k=0;k<0;k++)addDrop((Math.random()*2-1)*PW*0.8,(Math.random()*2-1)*PD*0.8,0.12,-0.3);
 if(!reduced)setInterval(function(){if(cards.length<36)dropArticles(1);},5500);
 if(!reduced)setInterval(function(){
   var fl=cards.filter(function(c){return c.state===1;});
@@ -703,7 +703,7 @@ new GLTFLoader().load("/cat.glb",g=>{
   catObj.traverse(o=>{if(o.isMesh)o.frustumCulled=false;});
   scene.add(catObj);document.getElementById('catload').remove();
   mixer=new THREE.AnimationMixer(catObj);
-  const walk=g.animations.find(a=>a.name.endsWith("|Walk"))||g.animations[0];
+  const walk=g.animations.find(a=>/walk/i.test(a.name))||g.animations[0];
   if(walk)mixer.clipAction(walk).play();
 });
 const clock=new THREE.Clock();
@@ -723,7 +723,7 @@ function frame3d(){
   }
   const cat=window.__catState&&window.__catState();
   if(catObj&&cat){
-    catObj.position.set(cat.x,0.24,cat.z);
+    catObj.position.set(cat.x,0.02,cat.z);
     catObj.rotation.y=cat.heading;
   }
   if(mixer)mixer.update(clock.getDelta());
