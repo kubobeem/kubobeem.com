@@ -345,7 +345,7 @@ function spawnCard(px,pz){
   cards.push({title:a.title,link:a.link,el:el,px:px,pz:pz,y:-60,vy:0,state:0,age:0,alpha:1,
     rot:(Math.random()-0.5)*0.16,vr:(Math.random()-0.5)*0.006,
     spin:Math.random()*360,phase:Math.random()*6.28,sink:0,svy:0,grabbed:false,sx:0,sy:0,w:0,h:0,
-    py:2.6,vy:0,vx:0,vz:0,tiltV:0,
+    py:1.7,vy:0,vx:0,vz:0,tiltV:0,
     density:0.45+((a.title.split("").reduce(function(acc,c){return acc+c.charCodeAt(0)*7;},0)%100)/100)*0.82});
   
 }
