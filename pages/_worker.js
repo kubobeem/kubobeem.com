@@ -825,6 +825,7 @@ function frame3d(){
   if(catObj&&cat){
     catObj.position.set(cat.x,catBaseY-0.03+Math.abs(Math.sin(performance.now()*0.0055))*0.012,cat.z);catObj.rotation.z=Math.sin(performance.now()*0.0055)*0.015;
 
+    if(window.__splashStep)window.__splashStep();
     const AN=window.__animals;
     if(AN){
       const now=performance.now()*0.001;
@@ -835,11 +836,11 @@ function frame3d(){
           f.x=(Math.random()*2-1)*1.6;f.z=-0.4-Math.random()*1.4;
           const a=Math.random()*6.28;f.dx=Math.sin(a)*0.55;f.dz=Math.cos(a)*0.55;
           f.g.rotation.y=a;
-          if(window.__addDrop)window.__addDrop(f.x,f.z,0.07,-0.05);
+          if(window.__addDrop)window.__addDrop(f.x,f.z,0.09,-0.07);if(window.__splash)window.__splash(f.x,f.z,70,0.85);
         }
         if(f.g.visible){
           const k=f.t/0.85;
-          if(k>=1){f.g.visible=false;if(window.__addDrop)window.__addDrop(f.x+f.dx,f.z+f.dz,0.08,-0.06);}
+          if(k>=1){f.g.visible=false;if(window.__addDrop)window.__addDrop(f.x+f.dx,f.z+f.dz,0.10,-0.085);if(window.__splash)window.__splash(f.x+f.dx,f.z+f.dz,110,1.25);}
           else{
             f.g.position.set(f.x+f.dx*k,Math.sin(k*Math.PI)*0.30-0.03,f.z+f.dz*k);
             f.g.rotation.x=(k-0.5)*1.9;
