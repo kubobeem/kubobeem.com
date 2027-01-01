@@ -463,10 +463,10 @@ function updateCat(t){
     var lx=0.09*cat.foot,lz=0.16;
     var wx=cat.x+lx*Math.cos(cat.heading)+lz*Math.sin(cat.heading);
     var wz=cat.z-lx*Math.sin(cat.heading)+lz*Math.cos(cat.heading);
-    addDrop(wx,wz,0.09,-0.08);
+    addDrop(wx,wz,0.055,-0.035);
     var bx=cat.x-lx*Math.cos(cat.heading)-lz*Math.sin(cat.heading);
     var bz=cat.z+lx*Math.sin(cat.heading)-lz*Math.cos(cat.heading);
-    addDrop(bx,bz,0.08,-0.06);
+    addDrop(bx,bz,0.05,-0.028);
   }
 }
 /* ---------- main loop ---------- */
@@ -776,22 +776,22 @@ function frame3d(){
   }
   const cat=window.__catState&&window.__catState();
   if(catObj&&cat){
-    catObj.position.set(cat.x,catBaseY-0.03+Math.abs(Math.sin(performance.now()*0.006))*0.035,cat.z);catObj.rotation.z=Math.sin(performance.now()*0.006)*0.05;
+    catObj.position.set(cat.x,catBaseY-0.03+Math.abs(Math.sin(performance.now()*0.0055))*0.012,cat.z);catObj.rotation.z=Math.sin(performance.now()*0.0055)*0.015;
     const B=window.__catBones;
     if(B){const t=performance.now()*0.0055;
       const ph=[0,Math.PI,Math.PI,0];
       for(let i=0;i<4;i++){
-        B.hips[i].rotation.x=Math.sin(t+ph[i])*0.5;
-        B.knees[i].rotation.x=Math.max(0,Math.sin(t+ph[i]-0.9))*0.7*(i<2?1:-0.8);
+        B.hips[i].rotation.x=Math.sin(t+ph[i])*0.16;
+        B.knees[i].rotation.x=Math.max(0,Math.sin(t+ph[i]-0.9))*0.22*(i<2?1:-0.8);
       }
-      B.spine.rotation.x=Math.sin(t*2)*0.035;
-      B.chest.rotation.x=Math.sin(t*2+0.6)*0.03;
-      B.neck.rotation.x=Math.sin(t*2+1.2)*0.05;
-      B.head.rotation.x=Math.sin(t*2+1.8)*0.05;
-      B.head.rotation.y=Math.sin(t*0.23)*0.25;
-      B.tails[0].rotation.y=Math.sin(t*0.8)*0.25;
-      B.tails[1].rotation.y=Math.sin(t*0.8-0.7)*0.35;
-      B.tails[2].rotation.y=Math.sin(t*0.8-1.4)*0.45;
+      B.spine.rotation.x=Math.sin(t*2)*0.012;
+      B.chest.rotation.x=Math.sin(t*2+0.6)*0.010;
+      B.neck.rotation.x=Math.sin(t*2+1.2)*0.018;
+      B.head.rotation.x=Math.sin(t*2+1.8)*0.018;
+      B.head.rotation.y=Math.sin(t*0.23)*0.12;
+      B.tails[0].rotation.y=Math.sin(t*0.8)*0.10;
+      B.tails[1].rotation.y=Math.sin(t*0.8-0.7)*0.14;
+      B.tails[2].rotation.y=Math.sin(t*0.8-1.4)*0.18;
     }
     catObj.rotation.y=cat.heading;
   }
