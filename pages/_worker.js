@@ -6,7 +6,7 @@ export default {
     if (url.pathname === "/icon.svg" || url.pathname === "/favicon.svg") {
       return new Response(ICON, {headers:{"content-type":"image/svg+xml","cache-control":"public, max-age=86400"}});
     }
-    if ((url.pathname === "/cat6.glb"||url.pathname==="/three.module.js"||url.pathname==="/GLTFLoader.js"||url.pathname==="/utils/BufferGeometryUtils.js") && env && env.ASSETS) {
+    if ((url.pathname === "/cat7.glb"||url.pathname==="/three.module.js"||url.pathname==="/GLTFLoader.js"||url.pathname==="/utils/BufferGeometryUtils.js") && env && env.ASSETS) {
       const r = await env.ASSETS.fetch(request);
       const h = new Headers(r.headers);
       h.set("cache-control","public, max-age=604800, immutable");
@@ -463,10 +463,10 @@ function updateCat(t){
     var lx=0.09*cat.foot,lz=0.16;
     var wx=cat.x+lx*Math.cos(cat.heading)+lz*Math.sin(cat.heading);
     var wz=cat.z-lx*Math.sin(cat.heading)+lz*Math.cos(cat.heading);
-    addDrop(wx,wz,0.10,-0.20);
+    addDrop(wx,wz,0.09,-0.08);
     var bx=cat.x-lx*Math.cos(cat.heading)-lz*Math.sin(cat.heading);
     var bz=cat.z+lx*Math.sin(cat.heading)-lz*Math.cos(cat.heading);
-    addDrop(bx,bz,0.09,-0.15);
+    addDrop(bx,bz,0.08,-0.06);
   }
 }
 /* ---------- main loop ---------- */
@@ -694,24 +694,33 @@ const sun=new THREE.DirectionalLight(0xffffff,1.6);
 sun.position.set(2,4,1.5);scene.add(sun);
 const camera=new THREE.PerspectiveCamera(64,1,0.05,60);
 let catObj=null,mixer=null,catBaseY=0;
-new GLTFLoader().load("/cat6.glb",g=>{
+new GLTFLoader().load("/cat7.glb",g=>{
   catObj=g.scene;
   const box=new THREE.Box3().setFromObject(catObj);
   const size=box.getSize(new THREE.Vector3());
   const scale=0.44/Math.max(size.x,size.z);
   catObj.scale.setScalar(scale);catBaseY=-box.min.y*scale;
   catObj.traverse(o=>{if(o.isMesh)o.frustumCulled=false;});
-  // procedural rig: spine/head/tail/4 legs, weights by vertex position
-  const H=size.y,legs=[];
+  // procedural rig v2: spine x2, neck, head, tail x3, legs hip+knee
+  const H=size.y;
   function bone(x,y,z,parent){const b=new THREE.Bone();b.position.set(x,y,z);if(parent)parent.add(b);return b;}
   const root=bone(0,H*0.45,0,null);
-  const spine=bone(0,H*0.08,0,root);
-  const head=bone(0,H*0.22,size.z*0.30,spine);
-  const tail=bone(0,H*0.10,-size.z*0.38,spine);
-  const legPos=[[0.28,0.30],[-0.28,0.30],[0.28,-0.30],[-0.28,-0.30]];
-  for(const lp of legPos)legs.push(bone(size.x*lp[0],-H*0.05,size.z*lp[1],root));
-  const bones=[root,spine,head,tail,...legs];
-  window.__catBones={legs,head,tail,spine};
+  const spine=bone(0,H*0.06,-size.z*0.08,root);
+  const chest=bone(0,H*0.05,size.z*0.16,spine);
+  const neck=bone(0,H*0.10,size.z*0.14,chest);
+  const head=bone(0,H*0.10,size.z*0.10,neck);
+  const tail1=bone(0,H*0.08,-size.z*0.30,spine);
+  const tail2=bone(0,H*0.10,-size.z*0.14,tail1);
+  const tail3=bone(0,H*0.10,-size.z*0.12,tail2);
+  const hips=[],knees=[];
+  const legPos=[[0.26,0.28],[-0.26,0.28],[0.26,-0.28],[-0.26,-0.28]];
+  for(const lp of legPos){
+    const hip=bone(size.x*lp[0],-H*0.02,size.z*lp[1],root);
+    const knee=bone(0,-H*0.22,0,hip);
+    hips.push(hip);knees.push(knee);
+  }
+  const bones=[root,spine,chest,neck,head,tail1,tail2,tail3,...hips,...knees];
+  window.__catBones={hips,knees,head,neck,tails:[tail1,tail2,tail3],spine,chest};
   const meshes=[];
   catObj.traverse(o=>{if(o.isMesh)meshes.push(o);});
   for(const m of meshes){
@@ -719,17 +728,21 @@ new GLTFLoader().load("/cat6.glb",g=>{
     const si=new Uint16Array(pos.count*4),sw=new Float32Array(pos.count*4);
     for(let i=0;i<pos.count;i++){
       const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
-      let idx=[1,0,0,0],w=[1,0,0,0];
-      if(y<H*0.42){
+      let idx=[2,1,0,0],w=[0.6,0.4,0,0];
+      if(y<H*0.44){
         const li=(x>=0?0:1)+(z>=0?0:2);
-        const t=Math.max(0,Math.min(1,(H*0.42-y)/(H*0.30)));
-        idx=[4+li,1,0,0];w=[t,1-t,0,0];
-      }else if(z>size.z*0.22&&y>H*0.55){
-        const t=Math.max(0,Math.min(1,(z-size.z*0.22)/(size.z*0.25)));
-        idx=[2,1,0,0];w=[t,1-t,0,0];
-      }else if(z<-size.z*0.30){
-        const t=Math.max(0,Math.min(1,(-z-size.z*0.30)/(size.z*0.20)));
-        idx=[3,1,0,0];w=[t,1-t,0,0];
+        if(y<H*0.20){idx=[12+li,8+li,0,0];const t=Math.max(0,Math.min(1,(H*0.20-y)/(H*0.14)));w=[t,1-t,0,0];}
+        else{idx=[8+li,2,0,0];const t=Math.max(0,Math.min(1,(H*0.44-y)/(H*0.20)));w=[t,1-t,0,0];}
+      }else if(z>size.z*0.30&&y>H*0.58){
+        idx=[4,3,0,0];const t=Math.max(0,Math.min(1,(z-size.z*0.30)/(size.z*0.18)));w=[t,1-t,0,0];
+      }else if(z>size.z*0.16&&y>H*0.52){
+        idx=[3,2,0,0];w=[0.6,0.4,0,0];
+      }else if(z<-size.z*0.42){
+        idx=[7,6,0,0];w=[0.7,0.3,0,0];
+      }else if(z<-size.z*0.32){
+        idx=[6,5,0,0];w=[0.6,0.4,0,0];
+      }else if(z<-size.z*0.24){
+        idx=[5,1,0,0];w=[0.6,0.4,0,0];
       }
       si.set(idx,i*4);sw.set(w,i*4);
     }
@@ -765,11 +778,21 @@ function frame3d(){
   if(catObj&&cat){
     catObj.position.set(cat.x,catBaseY-0.03+Math.abs(Math.sin(performance.now()*0.006))*0.035,cat.z);catObj.rotation.z=Math.sin(performance.now()*0.006)*0.05;
     const B=window.__catBones;
-    if(B){const t=performance.now()*0.006;
-      B.legs[0].rotation.x=Math.sin(t)*0.55;B.legs[3].rotation.x=Math.sin(t)*0.55;
-      B.legs[1].rotation.x=Math.sin(t+Math.PI)*0.55;B.legs[2].rotation.x=Math.sin(t+Math.PI)*0.55;
-      B.head.rotation.x=Math.sin(t*2)*0.06;B.tail.rotation.y=Math.sin(t*0.7)*0.4;
-      B.spine.rotation.x=Math.sin(t*2)*0.03;}
+    if(B){const t=performance.now()*0.0055;
+      const ph=[0,Math.PI,Math.PI,0];
+      for(let i=0;i<4;i++){
+        B.hips[i].rotation.x=Math.sin(t+ph[i])*0.5;
+        B.knees[i].rotation.x=Math.max(0,Math.sin(t+ph[i]-0.9))*0.7*(i<2?1:-0.8);
+      }
+      B.spine.rotation.x=Math.sin(t*2)*0.035;
+      B.chest.rotation.x=Math.sin(t*2+0.6)*0.03;
+      B.neck.rotation.x=Math.sin(t*2+1.2)*0.05;
+      B.head.rotation.x=Math.sin(t*2+1.8)*0.05;
+      B.head.rotation.y=Math.sin(t*0.23)*0.25;
+      B.tails[0].rotation.y=Math.sin(t*0.8)*0.25;
+      B.tails[1].rotation.y=Math.sin(t*0.8-0.7)*0.35;
+      B.tails[2].rotation.y=Math.sin(t*0.8-1.4)*0.45;
+    }
     catObj.rotation.y=cat.heading;
   }
   if(mixer)mixer.update(clock.getDelta());
