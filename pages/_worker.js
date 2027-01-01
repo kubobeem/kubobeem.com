@@ -781,8 +781,8 @@ function frame3d(){
     if(B){const t=performance.now()*0.0055;
       const ph=[0,Math.PI,Math.PI,0];
       for(let i=0;i<4;i++){
-        B.hips[i].rotation.x=Math.sin(t+ph[i])*0.16;
-        B.knees[i].rotation.x=Math.max(0,Math.sin(t+ph[i]-0.9))*0.22*(i<2?1:-0.8);
+        B.hips[i].rotation.x=Math.sin(t+ph[i])*0.34;
+        B.knees[i].rotation.x=Math.max(0,Math.sin(t+ph[i]-0.9))*0.45*(i<2?1:-0.8);
       }
       B.spine.rotation.x=Math.sin(t*2)*0.012;
       B.chest.rotation.x=Math.sin(t*2+0.6)*0.010;
@@ -793,7 +793,7 @@ function frame3d(){
       B.tails[1].rotation.y=Math.sin(t*0.8-0.7)*0.14;
       B.tails[2].rotation.y=Math.sin(t*0.8-1.4)*0.18;
     }
-    catObj.rotation.y=cat.heading;
+    catObj.rotation.y=cat.heading-0.75;
   }
   if(mixer)mixer.update(clock.getDelta());
   renderer.render(scene,camera);
